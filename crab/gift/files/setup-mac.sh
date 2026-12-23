@@ -5,11 +5,11 @@ label="local.claude-crab.live-usage"
 plist="$HOME/Library/LaunchAgents/$label.plist"
 domain="gui/$(id -u)"
 blink="$HOME/.blink/bin/blink"
-# Blink 1.5.2, the version that matches the crab. A newer one would offer to
-# replace the crab with the standard screen.
-base="https://github.com/KfirLevy258/Blink/releases/download/v1.5.2"
-sha_arm=1948d2624ebee3bc1e69c426f4ba254d323df1e4bcb841e534d1e9275a76db96
-sha_intel=138ab518fd16d895e1500dc2dedfcf327200934b25832443d3d0684c21e0cf6c
+# The crab's own build of Blink 1.5.2. The standard one leaves the crab's local
+# models page empty, so that one is replaced.
+base="https://github.com/Ausnguy/blink-crab/releases/download/crab-app-3"
+sha_arm=2966b7e30fb20fde982f3dd4fed02a3988fc8f8c8e9395deb59d3ff842495b67
+sha_intel=33bbc130f63002f405e86ad5bf15e8ef223102533e88d03857b7f6da4fd6cea6
 tmp=""
 trap '[ -n "$tmp" ] && rm -rf "$tmp"' EXIT
 
@@ -22,6 +22,7 @@ get_claude() {
     done
     return 1
 }
+crab_blink() { [ -x "$blink" ] && "$blink" --version 2>/dev/null | grep -q crab; }
 signed_in() { "$1" auth status 2>/dev/null | grep -Eq '"loggedIn": *true'; }
 
 [ "$(uname -s)" = Darwin ] || stop "This one is for a Mac. On Windows, use Setup for Windows."
@@ -54,7 +55,8 @@ fi
 echo "  Signed in."
 
 echo "3 of 4  Blink, the app that talks to the crab"
-if [ ! -x "$blink" ]; then
+if ! crab_blink; then
+    had=""; [ -x "$blink" ] && had=1
     read -r -p "  Plug the crab into this Mac with its USB cable, then press Return. " _
     [ -n "$tmp" ] || tmp="$(mktemp -d)"
     # hw.optional.arm64 is right even when Terminal runs under Rosetta.
@@ -68,8 +70,8 @@ if [ ! -x "$blink" ]; then
     tar xzf "$tmp/blink.tar.gz" -C "$tmp" || stop "Blink did not unpack. Run Setup again."
     echo "  Say yes to its questions."
     "$tmp/blink/blink"
-    [ -x "$blink" ] || stop "Blink did not finish installing. Run Setup again."
-    if yes_to "  Show an alert on the crab when Claude is having an outage? (checks the public status page)"; then
+    crab_blink || stop "Blink did not finish installing. Run Setup again."
+    if [ -z "$had" ] && yes_to "  Show an alert on the crab when Claude is having an outage? (checks the public status page)"; then
         "$blink" config status-page on
     fi
 fi

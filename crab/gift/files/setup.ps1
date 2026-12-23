@@ -8,15 +8,19 @@ $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $name = 'Claude crab live usage'
 $claude = Join-Path $env:USERPROFILE '.local\bin\claude.exe'
 $blink = Join-Path $env:USERPROFILE '.blink\bin\blink.exe'
-# Blink 1.5.2, the version that matches the crab. A newer one would offer to
-# replace the crab with the standard screen.
-$zipUrl = 'https://github.com/KfirLevy258/Blink/releases/download/v1.5.2/blink-windows-x86_64.zip'
-$zipSha = 'f1cf0602263a94968957ebfa60bbb591a342e330e44660da92507eaae09195a7'
+# The crab's own build of Blink 1.5.2. The standard one leaves the crab's local
+# models page empty, so that one is replaced.
+$zipUrl = 'https://github.com/Ausnguy/blink-crab/releases/download/crab-app-3/blink-windows-x86_64.zip'
+$zipSha = '5383eb05145961af6d602ae5d87b0ea61fa1f9e1e9712ac1969312315ca19981'
 
 function Get-ClaudePath {
     if (Test-Path $claude) { return $claude }
     $c = Get-Command claude.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($c) { return $c.Source }
+}
+function Test-CrabBlink {
+    if (-not (Test-Path $blink)) { return $false }
+    try { return [bool]((& $blink --version | Out-String) -match 'crab') } catch { return $false }
 }
 function Test-SignedIn($exe) {
     try { return [bool]((& $exe auth status | Out-String | ConvertFrom-Json).loggedIn) } catch { return $false }
@@ -32,7 +36,7 @@ if ($CheckOnly) {
     $c = Get-ClaudePath
     "Claude Code installed: $([bool]$c)"
     if ($c) { "Signed in: $(Test-SignedIn $c)" }
-    "Blink installed: $(Test-Path $blink)"
+    "Blink installed: $(Test-Path $blink), the crab's own: $(Test-CrabBlink)"
     "Live updates installed: $(Test-Path (Join-Path $dir 'live-usage.ps1'))"
     exit 0
 }
@@ -72,7 +76,8 @@ try {
     Write-Host '  Signed in.'
 
     Write-Host '3 of 4  Blink, the app that talks to the crab' -ForegroundColor Yellow
-    if (-not (Test-Path $blink)) {
+    if (-not (Test-CrabBlink)) {
+        $had = Test-Path $blink
         [void](Read-Host '  Plug the crab into this PC with its USB cable, then press Enter')
         $t = Join-Path $env:TEMP ('blink-setup-' + [guid]::NewGuid().ToString('N'))
         New-Item -ItemType Directory $t | Out-Null
@@ -83,8 +88,8 @@ try {
         Expand-Archive $zip -DestinationPath $t
         Write-Host '  Say yes to its questions. Windows may ask permission for the USB driver.'
         & (Join-Path $t 'blink\blink.exe')
-        if (-not (Test-Path $blink)) { throw 'Blink did not finish installing. Run Setup for Windows again.' }
-        if (Confirm-Step '  Show an alert on the crab when Claude is having an outage? (checks the public status page)') {
+        if (-not (Test-CrabBlink)) { throw 'Blink did not finish installing. Run Setup for Windows again.' }
+        if (-not $had -and (Confirm-Step '  Show an alert on the crab when Claude is having an outage? (checks the public status page)')) {
             & $blink config status-page on
         }
     }

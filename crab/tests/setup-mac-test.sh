@@ -14,7 +14,7 @@ if [ $k = i ]; then cp /stub/fakeinstall "$o"; else cp "${BADZIP:-/m/arm64.tar.g
 mk fakeclaude 'case "$1 $2" in "auth status") [ -e /tmp/in ] && echo "{\"loggedIn\": true}" || echo "{\"loggedIn\": false}";; "auth login") touch /tmp/in;; "-p /usage") echo "$*" > /tmp/args; cat /tmp/ans;; esac'
 cat > $B/fakeblink <<'E'
 #!/bin/bash
-mkdir -p "$HOME/.blink/bin"; printf '#!/bin/bash\necho "blink $*"\n' > "$HOME/.blink/bin/blink"; chmod +x "$HOME/.blink/bin/blink"
+mkdir -p "$HOME/.blink/bin"; printf '#!/bin/bash\necho "blink 1.5.2 (crab) $*"\n' > "$HOME/.blink/bin/blink"; chmod +x "$HOME/.blink/bin/blink"
 E
 mk tar 'while [ $# -gt 0 ]; do [ "$1" = -C ] && d=$2; shift; done; mkdir -p "$d/blink"; cp /stub/fakeblink "$d/blink/blink"; chmod +x "$d/blink/blink"'
 export PATH=$B:$PATH HOME="/tmp/Home With Space"; mkdir -p "$HOME"; echo 0 > /tmp/idle
@@ -23,11 +23,13 @@ for f in $S/files/*.sh $S/*.command; do t "syntax $f" '/bin/bash -n "$f"'; done
 BADZIP=/etc/passwd /bin/bash "$S/Setup for Mac.command" <<< $'y\n\n' > /tmp/o 2>&1; bad=$?; t "damaged download refused" '[ $bad = 1 ] && grep -q damaged /tmp/o && [ ! -e "$HOME/.blink" ]'
 rm -rf "$HOME"/.local /tmp/in /tmp/urls
 /bin/bash "$S/Setup for Mac.command" <<< $'y\n\n' > /tmp/o 2>&1; rc=$?; cat /tmp/o
-t "setup finishes" '[ $rc = 0 ] && grep -q "All done" /tmp/o'; t "arm url" 'grep -q v1.5.2/blink-macos-arm64 /tmp/urls'
+t "setup finishes" '[ $rc = 0 ] && grep -q "All done" /tmp/o'; t "arm url" 'grep -q blink-crab/releases/download/crab-app-.*/blink-macos-arm64 /tmp/urls'
 t "helper + plist" '[ -s "$HOME/.claude-crab/live-usage.sh" ] && [ -s "$HOME/Library/LaunchAgents/local.claude-crab.live-usage.plist" ]'
 cp "$HOME"/Library/LaunchAgents/*.plist /out/test.plist
 t "started" 'grep -q "bootstrap gui/501" /tmp/launch'
 /bin/bash "$S/Setup for Mac.command" < /dev/null > /tmp/o 2>&1; t "second run asks nothing" 'grep -q "All done" /tmp/o'
+printf '#!/bin/bash\necho "blink 1.5.2"\n' > "$HOME/.blink/bin/blink"
+/bin/bash "$S/Setup for Mac.command" <<< $'\n' > /tmp/o 2>&1; t "standard Blink is replaced" 'grep -q "All done" /tmp/o && grep -q crab "$HOME/.blink/bin/blink" && ! grep -q outage /tmp/o'
 H="$HOME/.claude-crab"; r(){ rm -f "$H/live-usage.log" "$H/turned-off.txt"; /bin/bash "$H/live-usage.sh" $1; }
 echo '{"type":"result","is_error":false,"num_turns":0,"result":"x \"num_turns\": 5","total_cost_usd":0,"modelUsage":{}}' > /tmp/ans
 r 2; t "free check ok" 'grep -q " ok" "$H/live-usage.log"'; t "args" 'grep -q "^-p /usage --output-format json" /tmp/args'
