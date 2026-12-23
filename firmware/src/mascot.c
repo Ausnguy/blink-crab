@@ -1259,7 +1259,9 @@ static void draw_cb(lv_event_t *e)
 
 	lv_obj_get_coords(obj, &o);
 	/* A visitor walks in from outside: nothing may paint past the stage. */
-	if (!_lv_area_intersect(&clip, &was, &o)) {
+	clip.x1 = LV_MAX(was.x1, o.x1); clip.y1 = LV_MAX(was.y1, o.y1);
+	clip.x2 = LV_MIN(was.x2, o.x2); clip.y2 = LV_MIN(was.y2, o.y2);
+	if (clip.x1 > clip.x2 || clip.y1 > clip.y2) {
 		return;
 	}
 	l->_clip_area = clip;

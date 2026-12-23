@@ -81,6 +81,8 @@ click "OK"
 expect notice none
 
 # --- the install confirm inside Settings
+tap page.next
+tap page.next
 tap settings.open
 fake ota_avail 1.4.0
 wait 0.5

@@ -1,4 +1,6 @@
 expect ui_state scr=gauges modal=none
+tap page.next
+tap page.next
 tap settings.open
 expect ui_state scr=settings ov=none
 widgets

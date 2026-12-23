@@ -18,6 +18,8 @@ expect ui_state scr=gauges modal=none slp=0
 expect notice none
 
 # --- Settings, first time: the edge zone in, the back button out
+tap page.next
+tap page.next
 tap settings.open
 mem
 tap settings.back
@@ -60,12 +62,16 @@ tap settings.back
 
 # --- the eye clip: the left edge zone in, a short left swipe out (too
 # short for ui_swipe; see eye.exit_short). The full swipe is at the end.
+tap page.prev
+tap page.prev
 tap eye.tap
 wait 2
 tap eye.exit_short
 mem
 
 # --- third time, and everything inside it
+tap page.next
+tap page.next
 tap settings.open
 mem
 
@@ -177,6 +183,8 @@ mem
 # was not (review of fp/audit-nice, SHOULD-2). The exit inside the mute
 # takes raw strokes with no settle, which a board's entry slide would
 # swallow, so it is host-only: tools/bench/eye_mute_touch.txt.
+tap page.prev
+tap page.prev
 tap eye.swipe
 wait 0.3
 tap eye.exit

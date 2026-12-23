@@ -5,17 +5,8 @@ name: installer
 # merges on it running everywhere rather than on the one Mac it was written on.
 on:
   pull_request:
-  # Every branch, not just main. Waiting for a pull request to find out that
-  # the installer breaks on Linux means finding out late, and the work that
-  # produced this file was several commits deep on a branch before anything
-  # could have run at all.
-  #
-  # Branches only, though. A bare `push:` includes TAG pushes, so cutting a
-  # release ran this entire 38-job suite against the same commit CI had
-  # already checked minutes earlier -- seen doing exactly that during the
-  # release rehearsal.
-  push:
-    branches: ['**']
+  # Not on every push in this fork: it takes the Mac runners the crab app
+  # needs, and three parts of it expect Blink's own releases and tags.
   workflow_dispatch:
 
 # Git Bash on the Windows runners, so one script works on all three.

@@ -19,6 +19,8 @@
 # the point: it cannot pass without testing anything.
 
 harness-only
+tap page.next
+tap page.next
 tap settings.open
 # Held, and with nothing said the bound frees it.
 click "Open on PC"

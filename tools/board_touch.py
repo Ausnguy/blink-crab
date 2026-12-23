@@ -270,12 +270,18 @@ def _targets():
     # Opening and closing Settings slide the whole screen and then mute
     # gestures for UI_SLIDE_MS * 6 (ui_settings.c do_open/do_close); the
     # settle covers both so the next stroke is not the one that gets muted.
+    # This fork: Codex and Local sit between the first page and Settings, and
+    # the edge zones step through them. ui_state calls all three "gauges".
+    add("page.next", "tap", [P_SETTINGS_ZONE], gauges, {"scr": "gauges"},
+        0.8, "the right edge zone, with a page still to its right")
+    add("page.prev", "tap", [P_EYE_ZONE], gauges, {"scr": "gauges"},
+        0.8, "the left edge zone, with a page still to its left")
     add("settings.open", "tap", [P_SETTINGS_ZONE], gauges,
         {"scr": "settings", "ov": "none"}, 1.6,
-        "tap the right edge zone on the gauges")
+        "tap the right edge zone on the last page")
     add("settings.swipe", "swipe", list(SW_LEFT), gauges,
         {"scr": "settings", "ov": "none"}, 1.6,
-        "swipe left on the gauges")
+        "swipe left on the last page")
     add("settings.back", "tap", [P_BACK], {"scr": "settings"}, _back_expect,
         1.6, "the back button: closes a sub-screen, else Settings")
     add("back.swipe", "swipe", list(SW_BACK), {"scr": "settings"},
