@@ -21,3 +21,6 @@ vendor/ch341ser/*.DLL binary
 # covers the whole directory rather than guessing at each extension.
 vendor/ch341ser-arm64/* binary
 vendor/ch341ser-arm64/README.md text eol=lf diff
+
+# cmd.exe can misread a batch file with LF line ends.
+*.cmd text eol=crlf

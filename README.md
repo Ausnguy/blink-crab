@@ -1,3 +1,6 @@
+> [!NOTE]
+> **This is Blink Crab, an unofficial fork of [BLINK by Kfir Levy](https://github.com/KfirLevy258/Blink).** It adds an animated pixel crab to the main screen, with timers, usage forecasts, levels, outfits and visitors to collect. **[Start with the crab guide](crab/README.md)** to set one up, change it or build it. The rest of this page is the original README. For personal, noncommercial use only: see [LICENSE](LICENSE).
+
 <div align="center">
 
 <a href="https://blink-buddy.com"><img src="docs/img/brand/logo-wide.png" alt="BLINK" width="420"></a>

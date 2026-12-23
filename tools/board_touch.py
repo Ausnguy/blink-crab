@@ -110,7 +110,8 @@ SCREEN_W, SCREEN_H = 320, 240
 # 32768 less the heap's own 88 B of metadata, as every [mem] line's used+free
 # sums to (firmware/src/mem_stats.h). It was 30632 of 30720 until 2026-10-28;
 # both sizes need twelve free-list buckets, so the metadata did not change.
-POOL_USABLE = 32680
+# The crab's screen needed more: 43008, 42920 usable by the same sum.
+POOL_USABLE = 42920
 
 
 def _pool_of(m):

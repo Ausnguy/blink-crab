@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "usage_view.h"
+#include "mascot.h"
 #include "usage_layout.h"
 #include "fmt.h"
 #include "usage_state.h"
@@ -517,6 +518,20 @@ static lv_color_t countdown_colour(const struct gauge *g)
 	return COL_DIM;
 }
 
+/*
+ * The stage: two smaller dials with the animated starburst between them.
+ * Only on the ordinary two-window page; Focus, the burn view and the spend
+ * page keep the geometry they were laid out for.
+ */
+#define STAGE_CX	102
+#define STAGE_SZ	92
+#define STAGE_Y		60
+#define STAGE_ARC_W	12
+#define STAGE_NAME_Y	159
+#define STAGE_CD_Y	176
+static bool stage_laid;
+static bool stage_wanted(void);
+
 static void style_gauge(struct gauge *g)
 {
 	const struct palette *p = theme_pal();
@@ -525,8 +540,10 @@ static void style_gauge(struct gauge *g)
 	 * must find it where the arc ends. */
 	lv_opa_t knob = p->dot ? LV_OPA_COVER : LV_OPA_TRANSP;
 
-	lv_obj_set_style_arc_width(g->arc, p->arc_w, LV_PART_MAIN);
-	lv_obj_set_style_arc_width(g->arc, p->arc_w, LV_PART_INDICATOR);
+	int aw = stage_laid ? MIN(p->arc_w, STAGE_ARC_W) : p->arc_w;
+
+	lv_obj_set_style_arc_width(g->arc, aw, LV_PART_MAIN);
+	lv_obj_set_style_arc_width(g->arc, aw, LV_PART_INDICATOR);
 	lv_obj_set_style_arc_rounded(g->arc, !p->flat, LV_PART_MAIN);
 	lv_obj_set_style_arc_rounded(g->arc, !p->flat, LV_PART_INDICATOR);
 	lv_obj_set_style_arc_color(g->arc, COL_TRACK, LV_PART_MAIN);
@@ -717,15 +734,24 @@ static void size_right_countdown(void)
  * spend page's font and width where that page needs them. */
 static void place_side(struct gauge *g, lv_coord_t cx)
 {
-	lv_obj_set_size(g->arc, GAUGE_ARC_SZ, GAUGE_ARC_SZ);
-	lv_obj_align(g->arc, LV_ALIGN_TOP_MID, cx, GAUGE_ARC_Y);
+	if (stage_laid) {
+		cx = cx < 0 ? -STAGE_CX : STAGE_CX;
+	}
+	int sz = stage_laid ? STAGE_SZ : GAUGE_ARC_SZ;
+	int ay = stage_laid ? STAGE_Y : GAUGE_ARC_Y;
+
+	lv_obj_set_size(g->arc, sz, sz);
+	lv_obj_align(g->arc, LV_ALIGN_TOP_MID, cx, ay);
 	lv_obj_set_style_text_font(g->pct, &lv_font_montserrat_20, 0);
-	lv_obj_set_width(g->pct, GAUGE_PCT_MAX_W);
+	lv_obj_set_width(g->pct, sz - 2 * GAUGE_ARC_W);
 	lv_label_set_long_mode(g->pct, LV_LABEL_LONG_WRAP);
-	lv_obj_align(g->pct, LV_ALIGN_TOP_MID, cx, GAUGE_PCT_Y);
-	lv_obj_align(g->name, LV_ALIGN_TOP_MID, cx, GAUGE_NAME_Y);
+	lv_obj_align(g->pct, LV_ALIGN_TOP_MID, cx,
+		     ay + (sz - GAUGE_PCT_FONT_H) / 2);
+	lv_obj_align(g->name, LV_ALIGN_TOP_MID, cx,
+		     stage_laid ? STAGE_NAME_Y : GAUGE_NAME_Y);
 	lv_obj_set_width(g->countdown, GAUGE_CD_MAX_W);
-	lv_obj_align(g->countdown, LV_ALIGN_TOP_MID, cx, GAUGE_CD_Y);
+	lv_obj_align(g->countdown, LV_ALIGN_TOP_MID, cx,
+		     stage_laid ? STAGE_CD_Y : GAUGE_CD_Y);
 	if (g == &weekly && plan_of(cur_page) == PLAN_KIND_SPEND) {
 		fit_spent_pct();
 		size_right_countdown();
@@ -749,10 +775,20 @@ static void place_side(struct gauge *g, lv_coord_t cx)
  * It lives only while the gauge screen is being drawn, so it never stacks
  * with Settings, which covers that screen.
  */
+static bool stage_wanted(void)
+{
+	return !focus_on && !burn_on && plan_of(cur_page) != PLAN_KIND_SPEND;
+}
+
 static void layout_gauges(void)
 {
 	struct gauge *big = focus_big();
 	struct gauge *small = big == &session ? &weekly : &session;
+
+	stage_laid = stage_wanted();
+	style_gauge(&session);
+	style_gauge(&weekly);
+	mascot_show(stage_laid);
 
 	if (!focus_on) {
 		focus_laid = NULL;
@@ -1170,6 +1206,7 @@ void usage_view_deinit(void)
 	 * they are data (usage_view_set_burn5h). */
 	burn_obj = NULL;
 	burn_on = false;
+	mascot_gone();
 	for (int i = 0; i < PIP_MAX; i++) {
 		pip[i] = NULL;
 		pip_num[i] = NULL;
@@ -1443,6 +1480,7 @@ void usage_view_init(void)
 	 * show; layout_gauges() below is what decides. Before the chevrons,
 	 * the toast and the takeover, so all three still draw over it. */
 	burn_build(scr);
+	mascot_build(scr);
 
 
 	/* Edge affordances: without them nobody discovers the swipes (user
@@ -2473,6 +2511,11 @@ static void burn_timer_cb(lv_timer_t *t)
 {
 	ARG_UNUSED(t);
 	burn_sync();
+	/* A plan or page change can take the stage away, or give it back. */
+	if (built && half_holds == 0 && stage_laid != stage_wanted()) {
+		layout_gauges();
+		render_gauges();
+	}
 }
 
 static void burn_build(lv_obj_t *parent)
@@ -2744,6 +2787,10 @@ void usage_view_update(double session_pct, int32_t session_resets_in_s,
 		weekly_resets_in_s = -1;
 	}
 
+	if (pct_int(pg[0].s_pct) != pct_int(session_pct) ||
+	    pct_int(pg[0].w_pct) != pct_int(weekly_pct)) {
+		mascot_sparkle();
+	}
 	pg[0].s_pct = session_pct;
 	pg[0].w_pct = weekly_pct;
 	pg[0].s_in_s = session_resets_in_s;
@@ -2831,10 +2878,19 @@ static void expire_weekly(void)
 	render_weekly();
 }
 
+static int stage_pct(double v)
+{
+	return v < 0 ? -1 : pct_int(v);
+}
+
 void usage_view_tick_1s(void)
 {
 	if (!built) {
 		return;
+	}
+	if (pg[cur_page].have) {
+		mascot_usage(stage_pct(pg[cur_page].s_pct), pg[cur_page].s_in_s,
+			     stage_pct(pg[cur_page].w_pct), pg[cur_page].w_in_s);
 	}
 
 	if (boot_hint && overlay && !lv_obj_has_flag(overlay, LV_OBJ_FLAG_HIDDEN)
@@ -3063,6 +3119,9 @@ void usage_view_set_srow(const struct msg_srow *r, int64_t at_ms)
 		srows.at_ms[r->i] = at_ms;
 		srows.have[r->i] = true;
 	}
+	if (r->pg == 0) {
+		mascot_ctx(r->i, r->n, r->n > 0 && r->pv == 'c' ? r->cx : -1, r->age);
+	}
 	srows.gen++;
 }
 
@@ -3070,6 +3129,7 @@ void usage_view_clear_srows(void)
 {
 	uint32_t gen = srows.gen;
 
+	mascot_ctx(-1, 0, -1, 0);
 	memset(&srows, 0, sizeof(srows));
 	srows.gen = gen + 1;
 }
@@ -3382,6 +3442,14 @@ static void refresh_dots(void)
 void usage_view_set_activity(enum usage_activity a)
 {
 	activity = a;
+	switch (a) {
+	case USAGE_ACTIVITY_RUNNING: mascot_mood(MASCOT_WORKING); break;
+	case USAGE_ACTIVITY_WAITING: mascot_mood(MASCOT_NEEDS_YOU); break;
+	case USAGE_ACTIVITY_STUCK:
+	case USAGE_ACTIVITY_FAILED:  mascot_mood(MASCOT_FAILED); break;
+	case USAGE_ACTIVITY_IDLE:    mascot_mood(MASCOT_READY); break;
+	default:                     mascot_mood(MASCOT_CALM); break;
+	}
 	/*
 	 * The STATUS too, not only the dots. This used to call refresh_dots()
 	 * alone, so once the hint learned to speak for execution state the
@@ -3453,6 +3521,7 @@ void usage_view_set_counts(int n_sess, int n_run, int n_wait, int n_stuck)
 void usage_view_set_sleeping(bool s)
 {
 	sleeping = s;
+	mascot_pause(s);
 	if (s) {
 		/*
 		 * Any card still up goes down with the eyes. It would
@@ -4052,6 +4121,8 @@ void usage_view_boot_stage(int stage)
 	}
 }
 
+extern int64_t net_time_local_s(void) __attribute__((weak));
+
 void usage_view_set_clock(int hh, int mm)
 {
 	if (!built) {
@@ -4062,10 +4133,17 @@ void usage_view_set_clock(int hh, int mm)
 		return;
 	}
 
-	char buf[16];
+	char buf[48], tm[20], day[20] = "";
+	int64_t now = net_time_local_s != 0 ? net_time_local_s() : -1;
 
-	snprintf(buf, sizeof(buf), "%02d:%02d", hh, mm);
-	lv_label_set_text(clock_lbl, buf);
+	mascot_fmt_time((int64_t)hh * 3600 + mm * 60, false, tm, sizeof(tm));
+	if (now >= 0) {
+		mascot_fmt_date(now, day, sizeof(day));
+	}
+	snprintf(buf, sizeof(buf), "%s%s%s", day, day[0] ? "   " : "", tm);
+	if (strcmp(lv_label_get_text(clock_lbl), buf) != 0) {
+		lv_label_set_text(clock_lbl, buf);
+	}
 }
 
 /*

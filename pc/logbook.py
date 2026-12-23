@@ -497,7 +497,7 @@ CONSOLE_EXTERNAL = (
 # banners, the touch tracer's #TT rows -- is a fixed placeholder, because
 # its first word is the board's text too.
 CONSOLE_TAGS = frozenset({
-    "ask", "bl", "boot", "cfg", "fatal", "focus", "logo", "mem", "ota",
+    "ask", "bl", "boot", "cfg", "crab", "fatal", "focus", "logo", "mem", "ota",
     "plan", "proto", "sleep", "slide", "swipe", "test", "theme", "time",
     "touch", "usage", "wifi",
 })

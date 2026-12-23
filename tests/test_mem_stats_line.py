@@ -71,12 +71,14 @@ def test_the_line_reaches_the_log_as_its_tag_only():
     assert out == ["[mem]"]
 
 
-def test_the_lvgl_pool_is_32_kib_and_the_bench_knows_it():
+def test_the_lvgl_pool_is_42_kib_and_the_bench_knows_it():
+    # Was 32768 upstream. The crab's screen holds about 2 KB more and Settings
+    # opens on top of it: 29408 B at its peak, measured on a board.
     # 30720 left 2320 B on the board's deepest measured popup path, and a
     # notice over the install confirm was estimated at under 1.3 KB (full
     # review #2, M1). The 2 KB it had given up went to a networking stack
     # that no longer exists.
-    assert int(_conf("LV_Z_MEM_POOL_SIZE")) == 32768
+    assert int(_conf("LV_Z_MEM_POOL_SIZE")) == 43008
     import importlib.util
     spec = importlib.util.spec_from_file_location(
         "board_touch", ROOT / "tools" / "board_touch.py")
@@ -85,7 +87,7 @@ def test_the_lvgl_pool_is_32_kib_and_the_bench_knows_it():
     # The heap's own metadata: 10 chunks of 8 B plus the 4 B footer and
     # the 4 B lost to rounding the end down, the same at both sizes
     # (twelve free-list buckets either way).
-    assert bt.POOL_USABLE == 32768 - 88
+    assert bt.POOL_USABLE == 43008 - 88
 
 
 def test_no_overlay_resizes_the_lvgl_pool():

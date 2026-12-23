@@ -66,6 +66,8 @@ $CC -O1 -w -DLV_CONF_INCLUDE_SIMPLE=1 \
 	-I"$BUILD" -I"$HERE" -I"$LVGL_DIR" -I"$LVGL_DIR/src" -I"$ROOT/firmware/src" \
 	"$HERE/render_main.c" \
 	"$ROOT/firmware/src/usage_view.c" \
+	"$ROOT/firmware/src/mascot.c" \
+	"$ROOT/firmware/src/crab.c" \
 	"$ROOT/firmware/src/fmt.c" \
 	"$ROOT/firmware/src/usage_state.c" \
 	"$ROOT/firmware/src/svc_state.c" \

@@ -187,6 +187,7 @@ class LineReader:
 # injector (firmware/src/touch_inject.h, tools/board_touch.py), listed so a
 # bench board on a desk daemon logs them by name too.
 WIRE_TYPES = frozenset({
+    "crab",      # this fork: who the crab is for (crab/personalize.py)
     # board -> host
     "hello", "ping", "pref", "ota_query", "ota_flash", "theme_now",
     "theme_edit", "touch_done", "touch_refused", "ui_state", "widgets",
@@ -258,6 +259,8 @@ TAP_FIELDS = {
     # The panel's name is one of two words of ours (PANELS, held to the
     # TAP_TYPE_ENUMS entry below by test_protocol), so it may be recorded
     # the way the edition is; anything else under that name is dropped.
+    # The name and the note are somebody's: never in a transcript.
+    "crab": frozenset({"t"}),
     "panel": frozenset({"t", "panel"}),
     "session": frozenset({"t", "n"}),
     "status": frozenset({"t", "state"}),

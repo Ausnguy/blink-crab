@@ -471,8 +471,8 @@ def test_a_host_mem_line_is_held_to_its_own_pool():
               b"peak=38536 boot_peak=39000 pool=59440")
     b.report_mem()
     assert "of 59440" in out.getvalue()
-    b.on_line(b"[mem] lvgl theme: used=20000 free=12680 largest=8000 "
-              b"peak=27000 boot_peak=27400 pool=32768")
+    b.on_line(b"[mem] lvgl theme: used=20000 free=22920 largest=8000 "
+              b"peak=27000 boot_peak=27400 pool=43008")
     b.report_mem()
     assert f"of {bt.POOL_USABLE}" in out.getvalue()
 

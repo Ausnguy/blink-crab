@@ -57,3 +57,6 @@ bridge.pid
 # repository (privacy review of PR #4, 2026-10-31). `logos/` is deliberately
 # NOT listed here: the owner keeps it unignored on main.
 .playwright-mcp/
+
+# The crab's own build output
+/crab/out/

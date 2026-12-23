@@ -100,6 +100,23 @@ bool net_time_local(int *hh, int *mm)
 }
 
 /* Parse an unsigned decimal at *p, advancing past it. -1 if no digits. */
+int64_t net_time_local_s(void)
+{
+	return have_time && have_offset ? now_unix() + (int64_t)offset_min * 60 : -1;
+}
+
+int net_time_yday(void)
+{
+	if (!have_time || !have_offset) {
+		return -1;
+	}
+	/* Days since 1 January 1968, a leap year; good until 2100. */
+	int64_t d = (now_unix() + (int64_t)offset_min * 60) / 86400 + 731;
+	int c = (int)(d % 1461);
+
+	return c < 366 ? c : (c - 366) % 365;
+}
+
 static int parse_num(const char **p)
 {
 	int v = 0;

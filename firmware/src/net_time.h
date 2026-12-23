@@ -19,6 +19,12 @@ void net_time_set_offset(int32_t offset_min);
  * show a wrong one. */
 bool net_time_local(int *hh, int *mm);
 
+/* Local day of the year, 0 = 1 January; -1 until the time and zone are known. */
+int net_time_yday(void);
+
+/* Local seconds since 1970; -1 until the time and zone are known. */
+int64_t net_time_local_s(void);
+
 /* Seconds from now until the ISO-8601 instant `iso` (e.g. "2026-07-13T05:20:00Z").
  * Clamped at 0; returns -1 if the clock isn't set or the string is malformed --
  * the display renders -1 as "--" rather than a confident-but-wrong countdown. */

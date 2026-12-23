@@ -59,6 +59,15 @@
 			pwms = <&ledc0 0 PWM_HZ(1000) PWM_POLARITY_NORMAL>;
 			label = "TFT backlight";
 		};
+		crab_led_a: crab_led_a {
+			pwms = <&ledc0 1 PWM_HZ(1000) PWM_POLARITY_NORMAL>;
+		};
+		crab_led_b: crab_led_b {
+			pwms = <&ledc0 2 PWM_HZ(1000) PWM_POLARITY_NORMAL>;
+		};
+		crab_led_c: crab_led_c {
+			pwms = <&ledc0 3 PWM_HZ(1000) PWM_POLARITY_NORMAL>;
+		};
 	};
 
 	/*
@@ -127,7 +136,10 @@
 
 	ledc0_cyd: ledc0_cyd {
 		group1 {
-			pinmux = <LEDC_CH0_GPIO21>;
+			pinmux = <LEDC_CH0_GPIO21>,
+				 <LEDC_CH1_GPIO4>,
+				 <LEDC_CH2_GPIO16>,
+				 <LEDC_CH3_GPIO17>;
 			output-enable;
 		};
 	};
@@ -178,6 +190,18 @@
 
 	channel0@0 {
 		reg = <0x0>;
+		timer = <0>;
+	};
+	channel1@1 {
+		reg = <0x1>;
+		timer = <0>;
+	};
+	channel2@2 {
+		reg = <0x2>;
+		timer = <0>;
+	};
+	channel3@3 {
+		reg = <0x3>;
 		timer = <0>;
 	};
 };

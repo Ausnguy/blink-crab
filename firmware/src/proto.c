@@ -25,6 +25,7 @@
 #include "usage_freshness.h"
 #include "svc_state.h"
 #include "net_time.h"
+#include "mascot.h"
 #include "version.h"
 #include "cfg_store.h"
 #include "theme.h"
@@ -1718,6 +1719,29 @@ static void dispatch(const char *json, enum proto_src src)
 				       " (%d)\n", rc);
 			}
 		}
+	} else if (strcmp(type, "crab") == 0) {
+		/* Who the crab is for, over the cable only. Never echoed. */
+		static char nm[24], ms[160];
+		double bd = -1, lo = -1, arm = 0, rst = 0, tst = -1;
+
+		if (src != PROTO_SRC_USB) {
+			return;
+		}
+		bool hn = msg_get_str(json, "name", nm, sizeof(nm));
+		bool hm = msg_get_str(json, "note", ms, sizeof(ms));
+
+		num(json, "bday", &bd, -1, 1231);
+		num(json, "led", &lo, -1, 1);
+		num(json, "arm", &arm, 0, 1);
+		num(json, "reset", &rst, 0, 1);
+		num(json, "test", &tst, -1, 40);
+		if (tst >= 0) {
+			mascot_test((int)tst);
+		} else {
+			mascot_setup(hn ? nm : NULL, hm ? ms : NULL, (int)bd, (int)lo,
+				     arm > 0, rst > 0);
+		}
+		printk("[crab] ok\n");
 	} else if (strcmp(type, "panel") == 0) {
 		/*
 		 * Which display module this board carries (issue #23; panel.h

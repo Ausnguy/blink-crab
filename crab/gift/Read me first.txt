@@ -1,0 +1,72 @@
+YOUR CLAUDE CRAB
+
+A little desk screen that shows how much of your Claude plan you have used.
+The crab acts out what Claude Code is doing. You need a paid Claude plan, such
+as Pro or Max. Setup takes about 5 minutes.
+
+WINDOWS
+1. Copy this whole folder to your PC.
+2. Double-click "Setup for Windows". If Windows warns about it, choose
+   More info, then Run anyway.
+
+MAC
+1. Copy this whole folder to your Mac, for example to the Desktop.
+2. Open Terminal (press Command-Space, type Terminal, press Return).
+3. Type the word bash and then a space. Drag "Setup for Mac" from the folder
+   into the Terminal window, then press Return.
+   (Double-clicking it may be blocked, because it is not from the App Store.)
+
+THEN, ON EITHER ONE
+- Sign in with your own Claude account when the browser opens.
+- Plug the crab in when it asks, and say yes to Blink's questions.
+
+READING THE SCREEN
+- Left dial: your 5-hour limit. Right dial: your weekly limit.
+- Under each dial: the time left, then the time it resets.
+- The crab's words switch between jokes and facts:
+    On track           you should not run out before the reset
+    Full ~5:57 PM      at this pace, you run out about then
+    Week full Fri      at this pace, your week runs out that day
+    Back at 9:00 PM    you are out until then
+    Fresh limit!       your 5-hour limit just reset
+- The clock follows your computer's time zone.
+- The white tick on each dial is where steady use would put you by now. If
+  your dial is past the tick, you are using it faster than the limit refills.
+    Working 12 min     how long Claude has been on this task
+    Done in 14 min!    it just finished (only for tasks over a minute)
+    Waiting 8 min      Claude has been waiting on you
+    Fuel: ~40 min      about how much Claude work you have left. It learns
+                       this from how you use Claude, so give it a day or two.
+    Today 9% of 14%    today's share of your weekly limit, and what you used
+    70% unused!        the reset is near, so it is a good time for a big job
+    Chat 83% full      this chat is getting long; /compact helps (only when
+                       you use Claude Code in a terminal)
+
+PLAYING WITH THE CRAB
+- Tap it to pet it. Too many taps make it dizzy.
+- Now and then a visitor passes by. Tap the crab before it leaves to add the
+  visitor to your collection. There are 12, and one is rare.
+- Finished tasks earn XP. The thin bar under the crab is the way to the next
+  level. Outfits unlock at levels 2, 3, 4, 6, 8 and 10.
+- Hold your finger on the crab to change outfits. "Auto outfit" lets it dress
+  for holidays.
+- The light on the board pulses amber when Claude needs you, turns green when
+  it finishes, and glows red near your limit. Hold your finger on the crab's
+  words to turn the light off or on.
+- Streaks survive a weekend off.
+- Tasks count only while the crab is plugged in and Blink is running.
+
+GOOD TO KNOW
+- Your usage updates about every minute and a half while you are at the
+  computer. The checks are free and do not use up your plan.
+- The Santa hat and snow go away after January 5 and return each December 1.
+  Other holidays have their own outfits.
+- If the screen offers an update, choose Later. Updating replaces the crab
+  with the standard Blink screen.
+- To turn off the fast updates, use "Remove live updates" the same way you
+  ran Setup.
+- Nothing about your account is stored on the crab.
+
+Built on Blink by Kfir Levy: https://github.com/KfirLevy258/Blink
+Blink is free for noncommercial use. This crab version is an unofficial change
+and is not made or endorsed by Anthropic.

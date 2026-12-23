@@ -18,7 +18,7 @@ sed -e 's|#if 0 /\* Set this to "1" to enable content \*/|#if 1|' \
 # lost font_focus_40.c when Focus mode arrived and stopped linking at all
 # (found 2026-10-31, adding burn5h.c for the five-hour burn view).
 cc -O1 -w -DLV_CONF_INCLUDE_SIMPLE=1 -I"$BUILD" -I"$HERE" -I"$ROOT/firmware/src" -I"$LVGL_DIR" -I"$LVGL_DIR/src" \
-   "$HERE/$1" "$ROOT/firmware/src/usage_view.c" "$ROOT/firmware/src/fmt.c" \
+   "$HERE/$1" "$ROOT/firmware/src/usage_view.c" "$ROOT/firmware/src/mascot.c" "$ROOT/firmware/src/crab.c" "$ROOT/firmware/src/fmt.c" \
    "$ROOT/firmware/src/usage_state.c" "$ROOT/firmware/src/svc_state.c" \
    "$ROOT/firmware/src/theme.c" "$ROOT/firmware/src/msg_parse.c" \
    "$ROOT/firmware/src/burn5h.c" "$ROOT/firmware/src/font_focus_40.c" \

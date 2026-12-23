@@ -9,6 +9,9 @@ target_sources(app PRIVATE
 	src/wifi_msg.c
 	src/msg_parse.c
 	src/usage_view.c
+	src/mascot.c
+	src/crab.c
+	src/crab_hw.c
 	src/fmt.c
 	src/cfg_store.c
 	src/net_time.c
