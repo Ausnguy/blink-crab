@@ -24,6 +24,8 @@ static struct {
 	double tps, best, today;
 	int more, n, og, un, vu, vt, gu, gt, gw, sz, cx;
 } d = { .best = -1, .tps = -1 };
+static bool worked;		/* a model has answered since we started */
+static uint32_t worked_at;
 static uint16_t hist[HIST];
 static int n_hist;
 static bool tail;		/* showing the end of a long name */
@@ -73,6 +75,10 @@ void local_page_line(const char *json)
 	if (strcmp(old, d.m) != 0 && d.m[0]) {
 		n_hist = 0;			/* another model's speed is another graph */
 	}
+	if (d.st == LOCAL_GEN) {
+		worked = true;
+		worked_at = d.at;
+	}
 	if (d.st == LOCAL_GEN && d.tps > 0) {
 		if (n_hist == HIST) {
 			memmove(&hist[0], &hist[1], sizeof(hist) - sizeof(hist[0]));
@@ -86,6 +92,14 @@ void local_page_line(const char *json)
 enum local_state local_page_state(void)
 {
 	return d.heard && lv_tick_elaps(d.at) < STALE_MS ? d.st : LOCAL_NONE;
+}
+
+int32_t local_page_awake_s(int32_t age)
+{
+	if (age < 0 || !worked) {
+		return age;
+	}
+	return LV_MIN(age, (int32_t)(lv_tick_elaps(worked_at) / 1000));
 }
 
 int local_page_tps(void) { return d.tps > 0 ? (int)(d.tps + 0.5) : 0; }
@@ -154,12 +168,13 @@ enum { LEFT, MID, RIGHT };
 static void text(const char *s, const lv_font_t *f, int x, int y, int w, int al, uint32_t rgb)
 {
 	char b[64];
-	int tw = text_w(s, f), h = lv_font_get_line_height(f);
+	int tw, h = lv_font_get_line_height(f);
 	lv_draw_label_dsc_t t;
 
 	if (off(x, y, x + w, y + h)) {
 		return;
 	}
+	tw = text_w(s, f);
 	snprintf(b, sizeof(b), "%s", s);
 	for (size_t n = strlen(b); tw > w && n > 3; tw = text_w(b, f)) {
 		n--;
@@ -403,6 +418,9 @@ static void draw_cb(lv_event_t *e)
 	char b[40];
 
 	layer = lv_event_get_layer(e);
+	if (showing == LOCAL_PAGE && layer->_clip_area.x2 < COL_X - 1 && layer->_clip_area.y2 < 174) {
+		return;		/* the llama's corner, sixteen times a second */
+	}
 	if (showing == LOCAL_PAGE) {
 		draw_page();
 	} else if (showing == LOCAL_NO_OTHER) {

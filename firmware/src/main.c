@@ -13,6 +13,7 @@
 
 #include "proto.h"
 #include "usage_view.h"
+#include "local_page.h"
 #include "cfg_store.h"
 #include "ui_theme.h"
 #include "backlight.h"
@@ -364,7 +365,8 @@ static bool reading_moved_again(void)
 	 * in tests/sleep_gate pins, on exactly the desk this field exists
 	 * for: a remembered reading never gets younger, so the board would
 	 * doze on one number and refuse to wake on the other. */
-	int32_t active_age = usage_freshness_active_age_s(k_uptime_get());
+	int32_t active_age = local_page_awake_s(
+		usage_freshness_active_age_s(k_uptime_get()));
 
 	return sleep_stale_should_wake(active_age, ota_blocks_sleep(),
 				       usage_freshness_activity());
@@ -474,8 +476,9 @@ static void run_usb(void)
 			 * because that one really is about the number.
 			 */
 			if (sleep_stale_should_start(
-				    usage_freshness_active_age_s(
-					    k_uptime_get()),
+				    local_page_awake_s(
+					    usage_freshness_active_age_s(
+						    k_uptime_get())),
 				    usage_view_have_data(), ota_busy,
 				    usage_freshness_activity())) {
 				ui_sleep_run(reading_moved_again,

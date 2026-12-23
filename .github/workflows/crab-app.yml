@@ -41,7 +41,7 @@ jobs:
       - name: it runs, installs and uninstalls
         run: |
           b=dist/blink/blink; [ -f "$b" ] || b=dist/blink/blink.exe
-          "$b" --version | tee /dev/stderr | grep -q crab
+          v=$("$b" --version); echo "$v"; [[ $v == *crab* ]]
           BLINK_SKIP_SERVICE=1 sh tests/ci/check_install.sh with-statusline
           BLINK_SKIP_SERVICE=1 sh tests/ci/check_install.sh no-claude
       - run: python tools/package_binary.py "${{ matrix.label }}" dist/blink dist
