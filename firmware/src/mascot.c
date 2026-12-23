@@ -346,7 +346,8 @@ static bool next_fact(uint32_t *rgb)
 			if (n < 1) {
 				continue;
 			}
-			snprintf(fact, sizeof(fact), n == 1 ? "1 task today" : "%d tasks today", n);
+			snprintf(fact, sizeof(fact), n == 1 ? "1 prompt today"
+				 : n < 100 ? "%d prompts today" : "%d prompts!", n);
 			*rgb = p->g1;
 			return true;
 		}
@@ -1382,7 +1383,7 @@ static void task_finished(uint32_t secs)
 	int ms = crab_milestone(me.tasks);
 
 	if (ms) {
-		snprintf(b, sizeof(b), "%d tasks done!", ms);
+		snprintf(b, sizeof(b), "%d prompts!", ms);
 		tell(b, GOLD);
 		fire = level_lit = true;
 		fire_t0 = level_t0 = clock_real;
@@ -1693,7 +1694,7 @@ void mascot_build(lv_obj_t *parent)
 	lv_obj_add_event_cb(obj, draw_cb, LV_EVENT_DRAW_MAIN, NULL);
 
 	word = lv_label_create(parent);
-	lv_obj_set_width(word, MASCOT_W + 16);
+	lv_obj_set_width(word, MASCOT_W + 20);
 	lv_obj_set_height(word, 16);
 	lv_label_set_long_mode(word, LV_LABEL_LONG_CLIP);
 	lv_obj_set_style_text_align(word, LV_TEXT_ALIGN_CENTER, 0);

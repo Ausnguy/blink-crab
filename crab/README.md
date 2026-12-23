@@ -25,7 +25,7 @@ If the crab offers an official Blink update, choose **Later**. The update would 
 | XP, levels, streaks and forecasts | `firmware/src/crab.c` |
 | Dial sizes and text positions | the `STAGE_` values in `firmware/src/usage_view.c` |
 
-Everything is drawn from colored boxes, so you can change it without any image files. Text under the crab must fit in 128 pixels; the preview prints `TOO WIDE` for any listed phrase that does not fit.
+Everything is drawn from colored boxes, so you can change it without any image files. Text under the crab must fit in 132 pixels; the preview prints `TOO WIDE` for any listed phrase that does not fit.
 
 ## Build it
 

@@ -32,8 +32,8 @@ READING THE SCREEN
 - The clock follows your computer's time zone.
 - The white tick on each dial is where steady use would put you by now. If
   your dial is past the tick, you are using it faster than the limit refills.
-    Working 12 min     how long Claude has been on this task
-    Done in 14 min!    it just finished (only for tasks over a minute)
+    Working 12 min     how long Claude has been on this prompt
+    Done in 14 min!    it just finished (only for prompts over a minute)
     Waiting 8 min      Claude has been waiting on you
     Fuel: ~40 min      about how much Claude work you have left. It learns
                        this from how you use Claude, so give it a day or two.
@@ -46,15 +46,16 @@ PLAYING WITH THE CRAB
 - Tap it to pet it. Too many taps make it dizzy.
 - Now and then a visitor passes by. Tap the crab before it leaves to add the
   visitor to your collection. There are 12, and one is rare.
-- Finished tasks earn XP. The thin bar under the crab is the way to the next
-  level. Outfits unlock at levels 2, 3, 4, 6, 8 and 10.
+- Finished prompts earn XP. A prompt is one message you send Claude Code. The
+  thin bar under the crab is the way to the next level. Outfits unlock at
+  levels 2, 3, 4, 6, 8 and 10.
 - Hold your finger on the crab to change outfits. "Auto outfit" lets it dress
   for holidays.
 - The light on the board pulses amber when Claude needs you, turns green when
   it finishes, and glows red near your limit. Hold your finger on the crab's
   words to turn the light off or on.
 - Streaks survive a weekend off.
-- Tasks count only while the crab is plugged in and Blink is running.
+- Prompts count only while the crab is plugged in and Blink is running.
 
 GOOD TO KNOW
 - Your usage updates about every minute and a half while you are at the
