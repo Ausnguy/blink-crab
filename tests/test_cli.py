@@ -5054,7 +5054,7 @@ def test_version_says_what_it_is(capsys):
     with pytest.raises(SystemExit) as e:
         cli.main(["--version"])
     assert e.value.code == 0
-    assert capsys.readouterr().out.strip() == f"blink {cli.RELEASE_VERSION}"
+    assert capsys.readouterr().out.strip() == f"blink {cli.RELEASE_VERSION} (crab)"
 
 
 def test_version_fails_when_the_daemon_cannot_load(monkeypatch, capsys):

@@ -19,6 +19,7 @@ import serial  # pyserial
 from serial.tools import list_ports
 
 from pc import ota as ota_mod
+from pc import local_models
 from pc import private_file, settings_request, wifi_link, wifi_pair
 from pc import (ingest, install_statusline, interval, logbook, protocol,
                 settings_ops, spend_count, status_page, statusline_source,
@@ -1575,6 +1576,11 @@ def main(argv=None):
         enabled=lambda: status_page.enabled(blink_home))
     svc_watch.start()
 
+    # What local models are doing, for the board's Local page. It looks at
+    # nothing until a board that draws that page asks (Bridge.pump).
+    local_watch = local_models.Watch(blink_home)
+    local_watch.start()
+
     # The /usage refresh, once for the life of the process like the watch
     # above: its spacing and its failure count describe this login, not
     # this cable. It asks whether the board is answering through `live`,
@@ -1912,7 +1918,7 @@ def main(argv=None):
                           file=sys.stderr)
             # edit_state is a once-a-minute restatement (pc/bridge.py,
             # _restate_edit), like pong a line that says nothing new.
-            elif kind not in ("ota_data", "pong", "edit_state", "logo_chunk"):
+            elif kind not in ("ota_data", "pong", "edit_state", "logo_chunk", "local"):
                 print(f"[bridge] -> {protocol.log_name(m)}", file=sys.stderr)
             # encode_CHECKED. This is the only writer, and it used to call
             # plain encode() -- so protocol.encode_checked, written precisely
@@ -2031,6 +2037,7 @@ def main(argv=None):
                         set_preferred=bus.set_preferred,
                         self_update=self_update if frozen else None,
                         status_watch=svc_watch,
+                        local_models=local_models.Sender(local_watch),
                         theme_sync=theme_sync,
                         open_builder=theme_builder.launch,
                         builder_ended=theme_builder.ended,

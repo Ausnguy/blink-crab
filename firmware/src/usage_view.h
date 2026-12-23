@@ -232,6 +232,7 @@ void usage_view_set_sessions(int n_sessions, int n_agents);
  * and every vertical swipe is one of these.
  */
 bool usage_view_can_page(int delta);
+int usage_view_page(void);		/* 0 main, 1 the other provider, 2 local models */
 
 void usage_view_page_step(int delta);
 

@@ -35,7 +35,10 @@ import urllib.request
 # 75 s of every firmware flash (user-reported 2026-08-30).
 NO_WINDOW = {"creationflags": 0x08000000} if sys.platform == "win32" else {}
 
-RELEASE_BASE = "https://github.com/KfirLevy258/Blink/releases/latest/download/"
+# This fork's own releases, not Blink's: Blink's update would replace the crab
+# and this app with the standard ones. There is no feed there until somebody
+# publishes a manifest.json, and until then a check finds nothing to install.
+RELEASE_BASE = "https://github.com/Ausnguy/blink-crab/releases/latest/download/"
 MANIFEST_URL = RELEASE_BASE + "manifest.json"
 FIRMWARE_URL = RELEASE_BASE + "blink-fw.bin"
 

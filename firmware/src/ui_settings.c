@@ -5219,9 +5219,9 @@ static void swipe_progress_cb(enum ui_swipe_dir dir, int pct)
 	 * promising a page change that modal_up() is about to refuse. */
 	if (panel == NULL && sess_ov == NULL && !modal_up() &&
 	    !ui_anim_gesture_muted()) {
-		if (dir == UI_SWIPE_UP) {
+		if (dir == UI_SWIPE_UP || dir == UI_SWIPE_LEFT) {
 			delta = 1;
-		} else if (dir == UI_SWIPE_DOWN) {
+		} else if (dir == UI_SWIPE_DOWN || dir == UI_SWIPE_RIGHT) {
 			delta = -1;
 		}
 	}
@@ -5299,7 +5299,14 @@ static void swipe_cb(enum ui_swipe_dir dir)
 		if (usage_view_takeover_active()) {
 			return;
 		}
+		/* This fork's pages first; Settings is past the last one. */
+		if (usage_view_can_page(1)) {
+			want_page = 1;
+			return;
+		}
 		want_open = true;	/* run from the mode loop; see do_open */
+	} else if (dir == UI_SWIPE_RIGHT && usage_view_can_page(-1)) {
+		want_page = -1;
 	} else if (dir == UI_SWIPE_RIGHT) {
 		/* The left chevron's promise: the boot clip on loop. Only
 		 * flagged here -- the mode loop runs the player from thread
@@ -5447,7 +5454,12 @@ static bool zone_was_a_tap(void)
 static void zone_settings_cb(lv_event_t *e)
 {
 	ARG_UNUSED(e);
-	if (zone_was_a_tap()) {
+	if (!zone_was_a_tap()) {
+		return;
+	}
+	if (usage_view_can_page(1)) {	/* the chevron goes where the swipe does */
+		want_page = 1;
+	} else {
 		want_open = true;
 	}
 }
@@ -5455,7 +5467,12 @@ static void zone_settings_cb(lv_event_t *e)
 static void zone_anim_cb(lv_event_t *e)
 {
 	ARG_UNUSED(e);
-	if (zone_was_a_tap()) {
+	if (!zone_was_a_tap()) {
+		return;
+	}
+	if (usage_view_can_page(-1)) {
+		want_page = -1;
+	} else {
 		ui_anim_request();
 	}
 }
@@ -5506,8 +5523,8 @@ static void zone_page_cb(lv_event_t *e)
 	 */
 	if (usage_view_can_page(1)) {
 		want_page = 1;
-	} else if (usage_view_can_page(-1)) {
-		want_page = -1;
+	} else {
+		want_page = -usage_view_page();	/* round to the first */
 	}
 }
 

@@ -10,6 +10,9 @@ target_sources(app PRIVATE
 	src/msg_parse.c
 	src/usage_view.c
 	src/mascot.c
+	src/friends.c
+	src/local_page.c
+	src/font_hero_40.c
 	src/crab.c
 	src/crab_hw.c
 	src/fmt.c

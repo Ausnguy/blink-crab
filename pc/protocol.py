@@ -187,6 +187,7 @@ class LineReader:
 # injector (firmware/src/touch_inject.h, tools/board_touch.py), listed so a
 # bench board on a desk daemon logs them by name too.
 WIRE_TYPES = frozenset({
+    "local",     # this fork: what local models are doing (pc/local_models.py)
     "crab",      # this fork: who the crab is for (crab/personalize.py)
     # board -> host
     "hello", "ping", "pref", "ota_query", "ota_flash", "theme_now",
@@ -261,6 +262,8 @@ TAP_FIELDS = {
     # the way the edition is; anything else under that name is dropped.
     # The name and the note are somebody's: never in a transcript.
     "crab": frozenset({"t"}),
+    # Which model somebody runs, and when, is theirs.
+    "local": frozenset({"t"}),
     "panel": frozenset({"t", "panel"}),
     "session": frozenset({"t", "n"}),
     "status": frozenset({"t", "state"}),
@@ -1306,6 +1309,8 @@ ASK_ANSWERS = ("on", "no", "later")
 # (docs/sessions-card-design.md). A board without it is sent no srow: it
 # would drop every one unread, a line per session per change.
 BOARD_CAP_SESSIONS = "sessions"
+# This fork: draws the Local page from `local` lines (pc/local_models.py).
+BOARD_CAP_LOCAL = "local"
 
 
 # --- srow / spage: the sessions card ----------------------------------------

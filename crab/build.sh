@@ -10,17 +10,19 @@ echo "== crab logic test"
 gcc -w -fsanitize=address,undefined -Ifirmware/src crab/tests/crab_test.c firmware/src/crab.c -o /tmp/t && /tmp/t
 
 echo "== preview"
-cp crab/tests/preview.c tools/panel_render/crab_preview.c
+for shots in preview pages; do
+cp crab/tests/$shots.c tools/panel_render/crab_preview.c
 sed -n '1,/-lm -o "\$BUILD\/render"/p' tools/panel_render/render.sh |
     sed -e 's|\$HERE/render_main.c|$HERE/crab_preview.c|' -e 's|\$CC -O1 -w|gcc -O1 -w|' > tools/panel_render/crab.sh
-sh tools/panel_render/crab.sh /tmp/o; mkdir -p /tmp/f; /tmp/blink-panel-render/render /tmp/f
-python - <<'PY'
-import glob
+sh tools/panel_render/crab.sh /tmp/o; rm -rf /tmp/f; mkdir -p /tmp/f; /tmp/blink-panel-render/render /tmp/f
+SHOTS=$shots python - <<'PY'
+import glob, os
 from PIL import Image
 f = sorted(glob.glob("/tmp/f/*.ppm")); sheet = Image.new("RGB", (5 * 324, (len(f) + 4) // 5 * 244))
 for n, p in enumerate(f): sheet.paste(Image.open(p).convert("RGB"), (n % 5 * 324, n // 5 * 244))
-sheet.save("/out/preview.png")
+sheet.save("/out/" + os.environ["SHOTS"] + ".png")
 PY
+done
 [ "${1:-}" = preview ] && exit 0
 
 echo "== firmware"

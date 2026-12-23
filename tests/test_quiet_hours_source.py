@@ -1529,8 +1529,11 @@ def _qh_tap(name):
 
 def _qh_open(bt):
     """Gauges -> Settings -> Brightness, as tools/bench/full_touch.txt does
-    it (settings.open, brightness.open)."""
-    return [("tap", bt.P_SETTINGS_ZONE, "settings.open"),
+    it (settings.open, brightness.open). In this fork Settings is past the
+    Codex and Local pages, so the same edge is pressed three times."""
+    return [("tap", bt.P_SETTINGS_ZONE, "page.codex"),
+            ("tap", bt.P_SETTINGS_ZONE, "page.local"),
+            ("tap", bt.P_SETTINGS_ZONE, "settings.open"),
             ("tap", bt.P_BRIGHT_ROW, "brightness.open")]
 
 
@@ -1894,3 +1897,21 @@ def test_quiet_touch_closing_keeps_the_setting_and_reopens_on_the_levels(
     assert (v["from"], v["until"]) == (["22:30"], ["07:00"]), case
     rows = r.widgets["page"]
     assert _qh_checked(rows, "on") and not _qh_checked(rows, "off"), case
+
+
+def test_crab_pages_come_before_settings_and_after_the_eyes(qh, tmp_path):
+    """This fork: a swipe left goes Claude, Codex, Local, Settings; right goes
+    back the same way, and only the first page has the eyes to its left."""
+    bt = qh["bt"]
+    left = ("swipe", bt.SW_LEFT, "left")
+    right = ("swipe", bt.SW_RIGHT, "right")
+    r = _qh_run(qh, tmp_path / "png", [
+        left, ("state", "codex"), left, ("state", "local"),
+        right, right, ("state", "first"), right, ("state", "eyes")])
+    assert [r.states[k]["scr"] for k in ("codex", "local", "first", "eyes")] == [
+        "gauges", "gauges", "gauges", "eyes"], r.diag
+    r = _qh_run(qh, tmp_path / "png2", [
+        left, left, left, ("state", "settings"), ("swipe", bt.SW_BACK, "back"),
+        ("state", "back")])
+    assert [r.states[k]["scr"] for k in ("settings", "back")] == [
+        "settings", "gauges"], r.diag

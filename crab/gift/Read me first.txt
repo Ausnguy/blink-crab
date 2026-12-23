@@ -42,6 +42,22 @@ READING THE SCREEN
     Chat 83% full      this chat is getting long; /compact helps (only when
                        you use Claude Code in a terminal)
 
+MORE PAGES
+Swipe left to go on, right to go back. The dots at the bottom show where you
+are. The order is Claude, Codex, local models, then Settings.
+- Codex: the same dials for your Codex limits, with a robot that acts out what
+  Codex is doing. It fills in after you use Codex on this computer.
+- Local models: what your own models are doing. It finds Ollama, LM Studio,
+  llama.cpp, KoboldCpp and vLLM by itself while they run.
+    Big number         the speed, in tokens per second
+    The line under it  how that speed has moved lately
+    VRAM and GPU       how full and how busy your graphics card is
+    29% on CPU         the model does not fit on the card, so it is slower
+    unloads in 4m      when Ollama will free the memory
+  The llama trots faster for a faster model, and naps when none is loaded.
+  LM Studio does not share its speed, so that page only says Ready.
+- Right from the crab: a pair of eyes. Swipe left to leave them.
+
 PLAYING WITH THE CRAB
 - Tap it to pet it. Too many taps make it dizzy.
 - Now and then a visitor passes by. Tap the crab before it leaves to add the
@@ -62,8 +78,9 @@ GOOD TO KNOW
   computer. The checks are free and do not use up your plan.
 - The Santa hat and snow go away after January 5 and return each December 1.
   Other holidays have their own outfits.
-- If the screen offers an update, choose Later. Updating replaces the crab
-  with the standard Blink screen.
+- Setup installs the crab's own version of the Blink app. Blink's official
+  app would leave the local models page empty.
+- The local models page only reads speeds and counts, never what you ask.
 - To turn off the fast updates, use "Remove live updates" the same way you
   ran Setup.
 - Nothing about your account is stored on the crab.

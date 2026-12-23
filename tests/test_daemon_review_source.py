@@ -16,7 +16,7 @@ def test_every_road_to_choose_drops_the_link_state():
 
 def test_a_logo_upload_does_not_flood_the_log():
     assert re.search(r'kind not in \("ota_data", "pong", "edit_state",'
-                     r' "logo_chunk"\)', SRC)
+                     r' "logo_chunk", "local"\)', SRC)
     assert re.search(r'elif msg\.get\("t"\) == "logo_ack" and "err" not in msg',
                      SRC)
 

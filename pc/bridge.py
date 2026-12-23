@@ -142,8 +142,11 @@ class Bridge:
                  theme_sync=None, open_builder=None, run_async=_spawn,
                  edit_answers=None, builder_ended=None, builder_open=None,
                  sleep=time.sleep, board_ops=None, home=None, verify=None,
-                 flash_refusal=None, link=None, refresh_ask=None, idle=None):
+                 flash_refusal=None, link=None, refresh_ask=None, idle=None,
+                 local_models=None):
         self._write = write_msg          # callable(dict)
+        # pc/local_models.Sender for this connection, or None.
+        self._local = local_models
         self._logo = None                # (LogoStream, link) while one runs
         self.logo_result = None          # (ok, why) of the last stream
         self._logo_state = None          # the board's last logo_state
@@ -1357,6 +1360,10 @@ class Bridge:
         # "Keep figures fresh?", once _consider_ask's look has said yes.
         self._send_ask_if_ready()
         self._sample_context()
+        if self._local is not None and self._board_can(protocol.BOARD_CAP_LOCAL):
+            m = self._local.due()
+            if m is not None:
+                self._write(m)
 
     def _sample_context(self):
         """The sessions card's context sampler, once a pass.

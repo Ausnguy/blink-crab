@@ -293,7 +293,7 @@ def _fw_line(name, buf_name="buf"):
 # card (docs/sessions-card-design.md): the daemon sends `srow` lines only to a
 # board that lists it, and only such a board ever sends `spage`.
 FW_CAPS = {"svc", "theme", "edit_done", "burn", "plan", "spendburn", "ask",
-           "wifi", "logo", "pref", "sessions"}
+           "wifi", "logo", "pref", "sessions", "local"}
 
 
 def test_the_boards_hello_carries_its_caps_and_fits_its_buffer():
@@ -329,14 +329,14 @@ def test_the_boards_pref_carries_its_caps_and_fits_its_buffer():
     # drops a longer inbound line whole; a pref anywhere near that is a
     # mistake.
     assert len(line) <= 256, len(line)
-    assert len(line) == 228, len(line)
+    assert len(line) == 236, len(line)
 
 
 def test_the_boards_hello_is_measured_at_its_widest():
     """The figure the comment in send_hello quotes, held to it: a cap that
     grows the hello moves this number and the comment with it."""
     line, size = _fw_line("send_hello")
-    assert (len(line), size) == (214, 256)
+    assert (len(line), size) == (222, 256)
 
 
 def test_the_caps_are_appended_never_reordered():
@@ -348,7 +348,7 @@ def test_the_caps_are_appended_never_reordered():
     names = re.findall(r'\\"([a-z_]+)\\"', caps.group(1))
     assert names == ["svc", "theme", "edit_done", "burn", "plan",
                      "spendburn", "ask", "wifi", "logo", "pref",
-                     "sessions"], names
+                     "sessions", "local"], names
 
 
 def test_the_boards_pref_names_the_board_as_hello_does():

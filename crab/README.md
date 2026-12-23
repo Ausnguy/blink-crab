@@ -4,13 +4,41 @@ A pixel crab that lives between Blink's two dials and acts out what Claude Code 
 
 ![Sample screens](preview.png)
 
+Swipe left from the crab for two more pages: Codex, with a robot, and local models, with a llama.
+
+![The Codex and Local pages](pages.png)
+
 This is an unofficial fork of [BLINK by Kfir Levy](https://github.com/KfirLevy258/Blink), version 1.5.2. It is not made or endorsed by Anthropic or by Blink's author.
 
 ## Set up a crab
 
 Download this repo (**Code > Download ZIP**), open `crab/gift`, and follow **Read me first.txt**. It covers Windows and Mac, and explains everything on the screen.
 
-If the crab offers an official Blink update, choose **Later**. The update would replace the crab with the standard screen. You can put the crab back with the steps under "Put it on the board".
+Setup installs this fork's own Blink app, which the Local page needs. It looks for updates in this repo, not in Blink's, so an official update does not replace the crab.
+
+## The Local page
+
+It finds these by itself while they run on the same computer:
+
+| Program | Shows |
+|---|---|
+| Ollama | model, speed, tokens today, CPU and GPU share, time until it unloads |
+| llama.cpp (`llama-server`, port 8080) | model, speed, tokens today |
+| KoboldCpp (port 5001) | model, speed of the last answer, tokens today |
+| vLLM (port 8000) | model, speed, tokens today |
+| LM Studio (server on, port 1234) | model and memory only; it does not share its speed |
+
+Graphics card memory, load, heat and power come from NVIDIA cards. On a Mac the page shows memory and load, and on Linux it does the same for AMD cards. AMD and Intel cards on Windows show no card figures.
+
+Ollama on Linux shows no speed, because it keeps its log somewhere else.
+
+For a model on another computer, or another port, make `~/.blink/local-models.json`:
+
+```
+{"servers": ["http://192.168.1.20:11434"]}
+```
+
+`{"off": true}` turns the page's lookups off. It only reads status, speeds and counts. It never runs a model or keeps anything from a prompt.
 
 ## Change it
 
@@ -22,6 +50,9 @@ If the crab offers an official Blink update, choose **Later**. The update would 
 | Visitors | `draw_visitor()` and `v_name` in `firmware/src/mascot.c` |
 | Holidays | `season()` in `firmware/src/mascot.c` |
 | The light | `light()` in `firmware/src/mascot.c` |
+| The robot and the llama | `firmware/src/friends.c`, and their words `b_...` and `l_...` in `firmware/src/mascot.c` |
+| The Local page's layout | `firmware/src/local_page.c` |
+| Which programs it finds, and how | `pc/local_models.py` |
 | XP, levels, streaks and forecasts | `firmware/src/crab.c` |
 | Dial sizes and text positions | the `STAGE_` values in `firmware/src/usage_view.c` |
 
@@ -35,7 +66,7 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) and P
 python crab/build.py preview
 ```
 
-This draws the screens to `crab/out/preview.png`, so you can see a change without the board. When you like it, build the firmware too:
+This draws the screens to `crab/out/preview.png` and `pages.png`, so you can see a change without the board. When you like it, build the firmware too:
 
 ```
 python crab/build.py
@@ -54,6 +85,10 @@ The first run downloads about 5 GB of tools. Later runs are much faster.
 If you have not built anything, this installs the ready-made version in `crab/prebuilt`.
 
 It is made for the ESP32-2432S028R "Cheap Yellow Display". If the picture is mirrored, start Blink again and run `~/.blink/bin/blink config panel alternate`.
+
+## Change the app
+
+The computer half is in `pc/`. After a change, open **Actions > crab app > Run workflow** on GitHub. It builds and tries the app for Windows, Mac and Linux, and publishes a release. Put that release's name and checksums at the top of `crab/gift/files/setup.ps1` and `setup-mac.sh`.
 
 ## Give one to somebody
 

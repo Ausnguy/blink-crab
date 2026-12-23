@@ -8,6 +8,8 @@
  */
 #include "mascot.h"
 #include "crab.h"
+#include "local_page.h"
+#include "mascot_draw.h"
 #include "theme.h"
 #include <stdint.h>
 #include <stdio.h>
@@ -69,7 +71,13 @@ static void save_me(void)
 	dirty = false;
 	saved_t0 = clock_real;
 }
-static enum mascot_mood mood;
+static enum mascot_mood mood, bot_mood;
+static enum mascot_skin skin;
+static enum mascot_place place;
+static enum mascot_mood mood_now(void)
+{
+	return skin == SKIN_BOT ? bot_mood : skin == SKIN_LLAMA ? MASCOT_CALM : mood;
+}
 static enum move move;
 static uint32_t move_t, word_t, clock_ms, spark_t = 100000;
 static uint8_t word_i;
@@ -88,6 +96,16 @@ static const char *const n_calm[] = { "Hanging out", "Daydreaming", "Stretching"
 static const char *const n_ready[] = { "All done!", "Your turn", "Ta-da!", "Ready" };
 static const char *const n_work[] = { "Pondering...", "Brewing...", "Noodling...", "Conjuring...",
 	"Percolating...", "Tinkering...", "Scheming...", "Simmering...", "Scuttling...", "Cooking..." };
+static const char *const b_calm[] = { "Standing by", "Beep boop", "Defragging", "Compiling joy" };
+static const char *const b_ready[] = { "Shipped it!", "Your turn", "Exit code 0", "All green!" };
+static const char *const b_work[] = { "Refactoring...", "Compiling...", "Linting...", "Patching...", "Running tests..." };
+static const char *const b_need[] = { "Approve?", "Need you!", "Over here!" };
+static const char *const b_fail[] = { "Exit code 1", "Stack trace!" };
+static const char *const l_gen[] = { "Spitting tokens", "No cloud!", "Trotting...", "Running hot" };
+static const char *const l_load[] = { "Warmed up", "Chewing...", "Ask me stuff", "All local" };
+static const char *const l_bed[] = { "Zzz...", "Napping", "Counting sheep", "Low power" };
+static const char *const l_wake[] = { "Waking up...", "Stretching...", "Coffee first..." };
+static const char *const l_none[] = { "Anyone home?", "Zzz...", "So quiet...", "Got llamas?" };
 static const char *const n_fail[] = { "Uh oh...", "Oops" };
 
 static uint32_t rnd(uint32_t n)
@@ -119,7 +137,7 @@ static uint32_t move_ms(enum move m)
 	static const uint16_t ms[M_COUNT] = { 2400, 3600, 2100, 1700, 3000, 1500, 3600, 2600, 2400, 3000, 2600, 3000 };
 
 	if (m == M_REST) {
-		return mood == MASCOT_WORKING ? 2600 : mood == MASCOT_NEEDS_YOU ? 240 : ms[m];
+		return mood_now() == MASCOT_WORKING ? 2600 : mood_now() == MASCOT_NEEDS_YOU ? 240 : ms[m];
 	}
 	return ms[m];
 }
@@ -131,19 +149,20 @@ static void next_move(void)
 	enum move m;
 
 	move_t = 0;
-	if (mood == MASCOT_FAILED || move != M_REST) {
+	if (mood_now() == MASCOT_FAILED || move != M_REST) {
 		move = M_REST;
 		return;
 	}
-	if (mood == MASCOT_NEEDS_YOU) {
+	if (mood_now() == MASCOT_NEEDS_YOU) {
 		move = rnd(2) ? M_JUMP : M_WAVE;
 		return;
 	}
 	do {
 		m = (enum move)(1 + rnd(M_PICKS - 1));
-	} while (m == last || (m == M_GIFT && !xmas));
+	} while (m == last || (m == M_GIFT && !xmas) ||
+		 (skin != SKIN_CRAB && (m == M_GIFT || m == M_TURN)));
 	if ((hour_now() >= 22 || hour_now() < 5) && rnd(3) == 0) {
-		m = M_YAWN;
+		m = skin == SKIN_CRAB ? M_YAWN : M_LOOK;
 	}
 	last = move = m;
 }
@@ -196,6 +215,9 @@ enum { V_UFO, V_SNOWMAN, V_STAR, V_BABY, V_DUCK, V_GHOST, V_CAT, V_BALLOON, V_RO
 static void levelled(int was);
 static int use_s = -1, use_w = -1;
 static int32_t in_s = -1, in_w = -1;
+/* The page in front, which is not always the crab's own Claude. */
+static int v_s = -1, v_w = -1;
+static int32_t vin_s = -1, vin_w = -1;
 static char fact[32];
 static uint8_t fact_i;
 static bool said_fact;
@@ -273,7 +295,7 @@ static bool next_fact(uint32_t *rgb)
 	char tm[20];
 
 	/* How long it has been at it comes first, every time. */
-	if (mood == MASCOT_WORKING && task_on && clock_real - task_t0 >= 60000 && !timer_said) {
+	if (skin == SKIN_CRAB && mood == MASCOT_WORKING && task_on && clock_real - task_t0 >= 60000 && !timer_said) {
 		uint32_t m = (clock_real - task_t0) / 60000;
 
 		timer_said = true;
@@ -290,6 +312,10 @@ static bool next_fact(uint32_t *rgb)
 
 	for (int tries = 0; tries < 10; tries++) {
 		int k = fact_i++ % 10;
+
+		if (skin != SKIN_CRAB && k > 2) {
+			continue;
+		}
 
 		if (k == 6) {
 			int m = crab_fuel_min(&me, use_s);
@@ -336,8 +362,8 @@ static bool next_fact(uint32_t *rgb)
 			return true;
 		}
 		bool wk = k == 1;
-		int pct = wk ? use_w : use_s;
-		int32_t left = wk ? in_w : in_s;
+		int pct = wk ? v_w : v_s;
+		int32_t left = wk ? vin_w : vin_s;
 
 		*rgb = p->text;
 		if (k == 3) {
@@ -469,7 +495,7 @@ static void next_word(void);
 #define RING_R 40
 static void place_tick(lv_obj_t *o, int cx, int32_t left, int32_t window)
 {
-	if (left <= 0 || left > window || !shown) {
+	if (left <= 0 || left > window || !shown || place != AT_STAGE) {
 		lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
 		return;
 	}
@@ -530,14 +556,73 @@ void mascot_usage(int s_pct, int32_t s_in, int w_pct, int32_t w_in)
 	if (obj == NULL) {
 		return;
 	}
+	if (fresh && skin == SKIN_CRAB) {			/* the five hours started over */
+		tell("Fresh limit!", theme_pal()->low);
+		spark_t = 0;
+		next_word();
+	}
+}
+
+void mascot_view(int s_pct, int32_t s_in, int w_pct, int32_t w_in)
+{
+	v_s = s_pct; vin_s = s_in;
+	v_w = w_pct; vin_w = w_in;
+	if (obj == NULL) {
+		return;
+	}
 	place_tick(tick_s, -MASCOT_RESET_CX, s_in, 5 * 3600);
 	place_tick(tick_w, MASCOT_RESET_CX, w_in, 7 * 86400);
 	reset_label(at_s, s_in, false);
 	reset_label(at_w, w_in, true);
-	if (fresh) {			/* the five hours started over */
-		tell("Fresh limit!", theme_pal()->low);
-		spark_t = 0;
-		next_word();
+}
+
+static void say(const char *t, uint32_t rgb)
+{
+	word_t = 0;
+	lv_label_set_text(word, t);
+	lv_obj_set_style_text_color(word, lv_color_hex(rgb), 0);
+}
+
+#define PICK(a) ((a)[(word_i = (uint8_t)(word_i + 1 + rnd(2))) % (sizeof(a) / sizeof((a)[0]))])
+#define TEAL 0x5FE3C0
+#define WOOLLY 0xF4E7D0
+/* The robot and the llama: what they are doing, and a fact between. */
+static void friend_word(void)
+{
+	uint32_t rgb = theme_pal()->text;
+
+	if (skin == SKIN_LLAMA) {
+		static uint8_t f;
+
+		if (!said_fact) {
+			said_fact = true;
+			if (local_page_fact(f++, fact, sizeof(fact))) {
+				say(fact, theme_pal()->g2);
+				return;
+			}
+		}
+		said_fact = false;
+		switch (local_page_state()) {
+		case LOCAL_GEN:   say(PICK(l_gen), WOOLLY); break;
+		case LOCAL_LOAD:  say(PICK(l_load), WOOLLY); break;
+		case LOCAL_WAKE:  say(PICK(l_wake), WOOLLY); break;
+		case LOCAL_EMPTY: say(PICK(l_bed), WOOLLY); break;
+		default:          say(PICK(l_none), WOOLLY); break;
+		}
+		return;
+	}
+	if (!said_fact && bot_mood != MASCOT_NEEDS_YOU && bot_mood != MASCOT_FAILED && next_fact(&rgb)) {
+		said_fact = true;
+		say(fact, rgb);
+		return;
+	}
+	said_fact = false;
+	switch (bot_mood) {
+	case MASCOT_READY:     say(PICK(b_ready), TEAL); break;
+	case MASCOT_WORKING:   say(PICK(b_work), TEAL); break;
+	case MASCOT_NEEDS_YOU: say(PICK(b_need), GOLD); break;
+	case MASCOT_FAILED:    say(PICK(b_fail), 0xFF6B6B); break;
+	default:               say(PICK(b_calm), TEAL); break;
 	}
 }
 
@@ -545,6 +630,10 @@ static void next_word(void)
 {
 	uint32_t rgb;
 
+	if (skin != SKIN_CRAB) {	/* the crab's own news waits for it */
+		friend_word();
+		return;
+	}
 	if (n_news > 0) {
 		said_fact = true;
 		word_t = 0;
@@ -771,6 +860,9 @@ static void visit(int who)
 
 static void visitors(void)		/* once a frame */
 {
+	if (skin != SKIN_CRAB) {
+		return;
+	}
 	if (visitor >= 0) {
 		vis_t += FRAME_MS;
 		if (vis_t >= VIS_MS) {
@@ -827,6 +919,8 @@ static void compose(void)
 	int la = 0, ra = 0;			/* how high each claw is held */
 	int step = 0, look = 0, hatup = 0;
 	bool shut = (t % 3300) < 130, laptop = false, type = false;
+	enum mascot_mood cm = mood_now();
+	bool crab = skin == SKIN_CRAB;
 
 	u = u > 1024 ? 1024 : u;
 	nbox = 0;
@@ -930,7 +1024,7 @@ static void compose(void)
 		shut = (u > 480 && u < 540);
 		break;
 	default:
-		laptop = mood == MASCOT_WORKING;
+		laptop = cm == MASCOT_WORKING;
 		type = laptop;
 		dy = wob(t * 360 / 2400, 100) > 40 ? 1 : 0;	/* breathing */
 		break;
@@ -941,7 +1035,7 @@ static void compose(void)
 		la = k == 0 ? 4 : 0;
 		ra = k == 2 ? 4 : 0;
 	}
-	if (mood == MASCOT_FAILED) {
+	if (cm == MASCOT_FAILED) {
 		dx = (clock_ms / FRAME_MS) % 45 < 8 ? ((clock_ms / FRAME_MS) & 1 ? 3 : -3) : 0;
 		squash = 5;
 		lean = 7;
@@ -952,7 +1046,20 @@ static void compose(void)
 	int hw = bw / 2;
 	uint32_t body = CLAY;
 
-	if (mood == MASCOT_NEEDS_YOU && (clock_ms / 300) & 1) {
+	if (!crab) {
+		struct pose p2 = { .dx = dx, .dy = dy, .lean = lean, .la = la, .ra = ra, .look = look,
+				   .ms = clock_ms, .shut = shut, .xmas = xmas, .mood = cm,
+				   .happy = move == M_LOVE };
+
+		if (skin == SKIN_BOT) {
+			bot_draw(&p2);
+		} else {
+			llama_draw(&p2);
+		}
+		goto extras;
+	}
+
+	if (cm == MASCOT_NEEDS_YOU && (clock_ms / 300) & 1) {
 		body = 0xF09A78;
 	}
 	/* legs, outer pair and inner pair, lifting in turn */
@@ -996,7 +1103,7 @@ static void compose(void)
 			add(ex - 6, ey - 1, 12, 12, SNOW, true);
 			add(ex - 2 + wob(a + 90, 3), ey + 3 + wob(a, 3), 5, 5, INK, true);
 		}
-	} else if (mood == MASCOT_FAILED) {
+	} else if (cm == MASCOT_FAILED) {
 		for (int s = -1; s <= 1; s += 2) {	/* x x */
 			int ex = x + s * 13;
 
@@ -1049,6 +1156,12 @@ static void compose(void)
 		add(96, GROUND - 18, 3, 8, BLUE, false);
 		add(95, GROUND - 23, 5, 5 + ((t / 200) & 1), GOLD, true);
 	}
+	if (move == M_YAWN && u > 250 && u < 800) {
+		add(x - 4, ey + 11, 8, 8, INK, true);
+	}
+extras:;
+	int hr = hour_now();
+
 	if (move == M_LOVE || sea == S_LOVE) {
 		for (int i = 0; i < 3; i++) {
 			int p1 = (t / 2 + i * 340) % 1024;
@@ -1057,12 +1170,7 @@ static void compose(void)
 			      p1 > 760 ? 1 : 2, i & 1 ? RED : PINK);
 		}
 	}
-	if (move == M_YAWN && u > 250 && u < 800) {
-		add(x - 4, ey + 11, 8, 8, INK, true);
-	}
-	int hr = hour_now();
-
-	if ((hr >= 5 && hr < 10) && sea != S_BDAY && !laptop) {	/* coffee, steaming */
+	if (crab && (hr >= 5 && hr < 10) && sea != S_BDAY && !laptop) {	/* coffee, steaming */
 		add(94, GROUND - 11, 11, 12, SNOW, false); add(105, GROUND - 8, 3, 6, SNOW, false);
 		add(95, GROUND - 11, 9, 2, 0x6F4E37, false);
 		add(97 + wob(t / 4, 1), GROUND - 17, 2, 4, 0x9AA1AE, false);
@@ -1070,7 +1178,7 @@ static void compose(void)
 	} else if (hr >= 22 || hr < 5) {			/* a moon */
 		add(4, 14, 15, 15, 0xFFF1B8, true); add(9, 11, 14, 14, p->bg, true);
 	}
-	if (fire) {
+	if (fire && crab) {
 		uint32_t e = clock_real - fire_t0;
 
 		for (int s = 0; s < 3; s++) {
@@ -1083,10 +1191,10 @@ static void compose(void)
 			}
 		}
 	}
-	if (visitor >= 0) {
+	if (visitor >= 0 && crab) {
 		draw_visitor();
 	}
-	if (move == M_DIZZY) {
+	if (move == M_DIZZY && crab) {
 		for (int i = 0; i < 4; i++) {
 			int a = (int)move_t * 360 / 900 + i * 90;
 
@@ -1094,25 +1202,25 @@ static void compose(void)
 		}
 	}
 	/* how far to the next level */
-	if (me.xp > 0) {
+	if (me.xp > 0 && crab) {
 		int lv = crab_level(me.xp);
 		uint32_t a = crab_level_xp(lv), b = crab_level_xp(lv + 1);
 
 		add(CX - 30, 110, 60, 2, p->track, false);
 		add(CX - 30, 110, (int)(60 * (me.xp - a) / (b - a)), 2, p->g2, false);
 	}
-	if (laptop) {
+	if (laptop && crab) {
 		add(x - 19, GROUND - 19, 38, 18, 0xC9CED8, false);
 		add(x - 3, GROUND - 13, 6, 5, (clock_ms / 500) & 1 ? GOLD : CLAY_D, true);
 		add(x - 23, GROUND - 2, 46, 3, 0x9AA1AE, false);
 	}
-	if (move == M_GIFT) {
+	if (move == M_GIFT && crab) {
 		int k = LV_MIN(1024, LV_MIN(u, 1024 - u) * 6);
 
 		/* dropped from the sky, caught overhead, then tossed away */
 		gift(x, by - 21 - (1024 - k) * 46 / 1024 - wob((int)move_t * 360 / 700, 2), 16);
 	}
-	if (mood == MASCOT_NEEDS_YOU && (clock_ms / 360) % 3) {
+	if (cm == MASCOT_NEEDS_YOU && (clock_ms / 360) % 3) {
 		add(MASCOT_W - 14, 34, 6, 15, GOLD, false);
 		add(MASCOT_W - 14, 52, 6, 6, GOLD, false);
 	}
@@ -1287,6 +1395,17 @@ static void pet(void)
 	static uint32_t first;
 	static int taps;
 
+	if (skin != SKIN_CRAB) {
+		static const char *const b[] = { "Beep boop!", "01101000 01101001", "Friend found!", "+1 morale" };
+		static const char *const l[] = { "Ptooey!", "Soft, huh?", "Llama love", "Hrmmph!" };
+
+		move = M_LOVE;
+		move_t = 0;
+		said_fact = true;
+		say(skin == SKIN_BOT ? PICK(b) : PICK(l), PINK);
+		return;
+	}
+
 	if (clock_real - first > 5000) {
 		first = clock_real;
 		taps = 0;
@@ -1331,12 +1450,12 @@ static void crab_ev(lv_event_t *e)
 		}
 		break;
 	case LV_EVENT_SHORT_CLICKED:
-		if (still() && !catch_visitor()) {
+		if (still() && (skin != SKIN_CRAB || !catch_visitor())) {
 			pet();
 		}
 		break;
 	case LV_EVENT_LONG_PRESSED:
-		if (still()) {
+		if (still() && skin == SKIN_CRAB) {
 			next_outfit();
 		}
 		break;
@@ -1349,7 +1468,7 @@ static void word_ev(lv_event_t *e)
 {
 	if (lv_event_get_code(e) == LV_EVENT_PRESSED) {
 		crab_ev(e);
-	} else if (lv_event_get_code(e) == LV_EVENT_LONG_PRESSED && still()) {
+	} else if (lv_event_get_code(e) == LV_EVENT_LONG_PRESSED && still() && skin == SKIN_CRAB) {
 		me.light_off = !me.light_off;
 		tell(me.light_off ? "Light off" : "Light on", theme_pal()->g2);
 		next_word();
@@ -1511,7 +1630,8 @@ static void gift_service(void)
 		lv_obj_invalidate(gift_o);
 		return;
 	}
-	if (!me.armed || me.opened || me.msg[0] == 0 || use_s < 0 || !shown) {
+	if (!me.armed || me.opened || me.msg[0] == 0 || use_s < 0 || !shown ||
+	    skin != SKIN_CRAB || place != AT_STAGE) {
 		return;
 	}
 	char b[48];
@@ -1629,6 +1749,15 @@ static void tick(lv_timer_t *t)
 		lv_obj_set_style_text_color(at_s, want, 0);
 		lv_obj_set_style_text_color(at_w, want, 0);
 	}
+	if (skin == SKIN_LLAMA) {	/* it says what it is doing now */
+		static enum local_state was;
+
+		if (local_page_state() != was) {
+			was = local_page_state();
+			said_fact = true;
+			next_word();
+		}
+	}
 	clock_ms += FRAME_MS;
 	move_t += FRAME_MS;
 	word_t += FRAME_MS;
@@ -1736,26 +1865,64 @@ void mascot_gone(void)
 	shown = false;
 }
 
-void mascot_show(bool on)
+static void vis(lv_obj_t *o, bool on)
 {
-	if (obj == NULL || on == shown) {
-		return;
-	}
-	shown = on;
 	if (on) {
-		lv_obj_clear_flag(obj, LV_OBJ_FLAG_HIDDEN);
-		lv_obj_clear_flag(word, LV_OBJ_FLAG_HIDDEN);
-		lv_obj_clear_flag(at_s, LV_OBJ_FLAG_HIDDEN);
-		lv_obj_clear_flag(at_w, LV_OBJ_FLAG_HIDDEN);
+		lv_obj_clear_flag(o, LV_OBJ_FLAG_HIDDEN);
 	} else {
-		lv_obj_add_flag(obj, LV_OBJ_FLAG_HIDDEN);
-		lv_obj_add_flag(word, LV_OBJ_FLAG_HIDDEN);
-		lv_obj_add_flag(at_s, LV_OBJ_FLAG_HIDDEN);
-		lv_obj_add_flag(at_w, LV_OBJ_FLAG_HIDDEN);
-		lv_obj_add_flag(tick_s, LV_OBJ_FLAG_HIDDEN);
-		lv_obj_add_flag(tick_w, LV_OBJ_FLAG_HIDDEN);
+		lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
 	}
 }
+
+void mascot_show(enum mascot_skin who, enum mascot_place where)
+{
+	if (obj == NULL || (who == skin && where == place && shown == (where != AT_NONE))) {
+		return;
+	}
+	bool fresh = who != skin;
+
+	skin = who;
+	place = where;
+	shown = where != AT_NONE;
+	vis(obj, shown);
+	vis(word, where == AT_STAGE || where == AT_LEFT);
+	vis(at_s, where == AT_STAGE);
+	vis(at_w, where == AT_STAGE);
+	if (where != AT_STAGE) {
+		vis(tick_s, false);
+		vis(tick_w, false);
+	}
+	lv_obj_align(obj, LV_ALIGN_TOP_MID, where == AT_LEFT ? MASCOT_LEFT_CX - 160 : 0, MASCOT_Y);
+	lv_obj_align(word, LV_ALIGN_TOP_MID, where == AT_LEFT ? MASCOT_LEFT_CX - 160 : 0,
+		     where == AT_LEFT ? MASCOT_Y + MASCOT_H_PX - 1 : MASCOT_Y + MASCOT_H_PX + 12);
+	if (fresh && shown) {
+		move = M_REST;
+		move_t = 0;
+		said_fact = true;	/* itself first, then a fact */
+		next_word();
+		compose();
+	}
+}
+
+void mascot_bot_mood(enum mascot_mood m)
+{
+	if (m == bot_mood) {
+		return;
+	}
+	bot_mood = m;
+	if (skin == SKIN_BOT) {
+		said_fact = true;
+		move = M_REST;
+		move_t = 0;
+		if (word != NULL) {
+			next_word();
+		}
+	}
+}
+
+void mascot_box(int x, int y, int w, int h, uint32_t rgb, bool round) { add(x, y, w, h, rgb, round); }
+int32_t mascot_wob(int32_t deg, int32_t amp) { return wob(deg, amp); }
+void mascot_hat(int x, int y, int lean, int turn) { hat(x, y, lean, turn); }
 
 void mascot_mood(enum mascot_mood m)
 {
@@ -1764,7 +1931,7 @@ void mascot_mood(enum mascot_mood m)
 	}
 	mood = m;
 	clock_real = lv_tick_get();
-	timer_said = true;
+	timer_said = skin == SKIN_CRAB;
 	if (m == MASCOT_WORKING) {
 		if (!task_on) {
 			task_on = true;
@@ -1779,6 +1946,9 @@ void mascot_mood(enum mascot_mood m)
 	}
 	if (m == MASCOT_NEEDS_YOU) {
 		wait_t0 = clock_real;
+	}
+	if (skin != SKIN_CRAB) {
+		return;			/* somebody else is on the screen */
 	}
 	said_fact = true;		/* the mood speaks first */
 	move = M_REST;

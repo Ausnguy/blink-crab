@@ -13,13 +13,22 @@
 enum mascot_mood { MASCOT_CALM, MASCOT_READY, MASCOT_WORKING, MASCOT_NEEDS_YOU, MASCOT_FAILED };
 void mascot_build(lv_obj_t *parent);
 void mascot_gone(void);			/* the screen was deleted */
-void mascot_show(bool on);
+/* One scene, three characters: the crab for Claude, a robot for Codex, a
+ * llama for local models. AT_LEFT is the Local page's corner; AT_ALONE is the
+ * middle with nothing around it. */
+enum mascot_skin { SKIN_CRAB, SKIN_BOT, SKIN_LLAMA };
+enum mascot_place { AT_NONE, AT_STAGE, AT_LEFT, AT_ALONE };
+#define MASCOT_LEFT_CX 64
+void mascot_show(enum mascot_skin who, enum mascot_place where);
+void mascot_bot_mood(enum mascot_mood m);
 void mascot_mood(enum mascot_mood m);
 void mascot_pause(bool paused);		/* asleep, or something covers it */
 void mascot_sparkle(void);		/* a usage figure moved */
-/* The showing page's figures, once a second: percent (-1 unknown) and seconds
- * to each reset (-1 unknown). Draws the reset times and feeds the facts. */
+/* Claude's figures, once a second, whichever page shows: percent (-1 unknown)
+ * and seconds to each reset (-1 unknown). The crab learns from these. */
 void mascot_usage(int s_pct, int32_t s_in, int w_pct, int32_t w_in);
+/* And the page in front's: its reset times, pace marks and facts. */
+void mascot_view(int s_pct, int32_t s_in, int w_pct, int32_t w_in);
 /* "5:20 PM"; with `day`, "Wed 10:00 PM". `t` is local seconds since 1970. */
 void mascot_fmt_time(int64_t t, bool day, char *buf, size_t n);
 /* From the USB cable: who it is for. NULL or -1 leaves a thing as it was. */

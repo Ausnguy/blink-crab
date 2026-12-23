@@ -12,6 +12,7 @@
 
 #include "usage_view.h"
 #include "mascot.h"
+#include "local_page.h"
 #include "usage_layout.h"
 #include "fmt.h"
 #include "usage_state.h"
@@ -269,7 +270,17 @@ struct page_data {
 };
 static struct page_data pg[RAIL_PAGES_MAX];
 static int cur_page;
-static lv_obj_t *rail_dot[RAIL_PAGES_MAX];
+/*
+ * This fork's pages, left to right: the main provider, the other one, and
+ * local models. Always three, so a swipe goes the same way on every desk:
+ * the second says so when there is no second provider (local_page.h).
+ * cur_page stays what it was, which provider's figures the dials hold.
+ */
+#define DECK_LOCAL 2
+#define DECK_PAGES 3
+static int deck;
+static void deck_sync(void);
+static lv_obj_t *rail_dot[DECK_PAGES];
 
 static const char *page_tag(int i)
 {
@@ -342,6 +353,8 @@ struct plan_record {
 
 static struct plan_record plan_rec = { .usd = -1, .lim = -1 };
 
+static void rail_move(int from);
+static void moods(void);
 static enum plan_kind plan_of(int page)
 {
 	if (plan_rec.tag[0] == '\0' || strcmp(page_tag(page), plan_rec.tag) != 0) {
@@ -531,6 +544,8 @@ static lv_color_t countdown_colour(const struct gauge *g)
 #define STAGE_CD_Y	176
 static bool stage_laid;
 static bool stage_wanted(void);
+static lv_obj_t *gauge_scr;
+static void layout_gauges(void);
 
 static void style_gauge(struct gauge *g)
 {
@@ -777,7 +792,43 @@ static void place_side(struct gauge *g, lv_coord_t cx)
  */
 static bool stage_wanted(void)
 {
-	return !focus_on && !burn_on && plan_of(cur_page) != PLAN_KIND_SPEND;
+	return deck != DECK_LOCAL && !focus_on && !burn_on && plan_of(cur_page) != PLAN_KIND_SPEND;
+}
+
+/* Who is on the stage, and where. */
+static void mascot_cast(void)
+{
+	bool codex = strcmp(page_tag(cur_page), "codex") == 0;
+
+	if (deck == DECK_LOCAL) {
+		mascot_show(SKIN_LLAMA, AT_LEFT);
+	} else if (deck == 1 && page_count() < 2) {
+		mascot_show(codex ? SKIN_CRAB : SKIN_BOT, AT_ALONE);
+	} else {
+		mascot_show(codex ? SKIN_BOT : SKIN_CRAB, stage_laid ? AT_STAGE : AT_NONE);
+	}
+}
+
+/* Put what covers the dials in line with the page. Not while the eye clip or
+ * a wipe holds the screen: burn_timer_cb asks again. */
+static void deck_sync(void)
+{
+	if (gauge_scr == NULL || half_holds > 0) {
+		return;
+	}
+	if (deck == 0 && cur_page != 0) {
+		cur_page = 0;
+	}
+	bool alone = deck == 1 && page_count() < 2;
+
+	local_page_show(deck == DECK_LOCAL ? LOCAL_PAGE : alone ? LOCAL_NO_OTHER : LOCAL_HIDE,
+			strcmp(provider1_tag, "codex") == 0 ? "Claude" : "Codex");
+	if (stage_laid != stage_wanted()) {
+		layout_gauges();
+	} else {
+		mascot_cast();
+	}
+	refresh_rail();
 }
 
 static void layout_gauges(void)
@@ -788,7 +839,7 @@ static void layout_gauges(void)
 	stage_laid = stage_wanted();
 	style_gauge(&session);
 	style_gauge(&weekly);
-	mascot_show(stage_laid);
+	mascot_cast();
 
 	if (!focus_on) {
 		focus_laid = NULL;
@@ -1121,7 +1172,6 @@ static void render_weekly(void)
 	paint_pct(&weekly, last_w_pct);
 }
 
-static lv_obj_t *gauge_scr;
 
 /* The sessions card's tap area over the pip row, and the request its click
  * raises for ui_settings_service() to take (usage_view_take_sessions_tap). */
@@ -1207,6 +1257,7 @@ void usage_view_deinit(void)
 	burn_obj = NULL;
 	burn_on = false;
 	mascot_gone();
+	local_page_gone();
 	for (int i = 0; i < PIP_MAX; i++) {
 		pip[i] = NULL;
 		pip_num[i] = NULL;
@@ -1425,7 +1476,7 @@ void usage_view_init(void)
 	/* Whose numbers these are, directly under the brand. Blank until the
 	 * daemon says -- an empty line reads as "nothing to report", where a
 	 * placeholder would read as a provider actually named that. */
-	for (int i = 0; i < RAIL_PAGES_MAX; i++) {
+	for (int i = 0; i < DECK_PAGES; i++) {
 		rail_dot[i] = lv_obj_create(scr);
 		lv_obj_set_size(rail_dot[i], RAIL_DOT_W, RAIL_H);
 		lv_obj_set_style_radius(rail_dot[i], LV_RADIUS_CIRCLE, 0);
@@ -1480,6 +1531,7 @@ void usage_view_init(void)
 	 * show; layout_gauges() below is what decides. Before the chevrons,
 	 * the toast and the takeover, so all three still draw over it. */
 	burn_build(scr);
+	local_page_build(scr);	/* over the dials, under the character */
 	mascot_build(scr);
 
 
@@ -1804,7 +1856,7 @@ static int lerp_px(int a, int b, int pct)
 
 static void refresh_rail(void)
 {
-	int n = page_count();
+	int n = DECK_PAGES;
 	int span = n * RAIL_PITCH - (RAIL_PITCH - RAIL_DOT_W);
 	int x = (SCR_W - span) / 2;
 	bool handing_over;
@@ -1820,11 +1872,11 @@ static void refresh_rail(void)
 	 * the page that was current when the last stroke ended.
 	 */
 	if (rail_a < 0) {
-		rail_b = cur_page;
+		rail_b = deck;
 		rail_pct = 100;
 	}
 	handing_over = rail_a >= 0 && rail_a < n && rail_a != rail_b;
-	for (int i = 0; i < RAIL_PAGES_MAX; i++) {
+	for (int i = 0; i < DECK_PAGES; i++) {
 		int w = RAIL_DOT_W;
 		lv_opa_t opa = LV_OPA_50;
 
@@ -1862,8 +1914,10 @@ static void refresh_rail(void)
 			       x + i * RAIL_PITCH - (w - RAIL_DOT_W) / 2,
 			       SCR_H - RAIL_BOTTOM_OFF - RAIL_H);
 		lv_obj_set_style_bg_color(rail_dot[i],
-					  pg[i].have ? severity(page_worst(i))
-						     : COL_GREY, 0);
+					  i == DECK_LOCAL
+						? local_page_state() == LOCAL_GEN ? lv_color_hex(theme_pal()->low) : COL_GREY
+						: pg[i].have ? severity(page_worst(i))
+							     : COL_GREY, 0);
 		lv_obj_set_style_bg_opa(rail_dot[i], opa, 0);
 	}
 	/* The pill names the page, so it follows the rail: both answer "which
@@ -1899,12 +1953,16 @@ static void refresh_rail(void)
  * settings and the boot clip already do. can_page() is what lets the gesture
  * decline to arm a 650 ms blocking transition that would change nothing.
  */
+int usage_view_page(void)
+{
+	return deck;
+}
+
 bool usage_view_can_page(int delta)
 {
-	int n = page_count();
-	int next = cur_page + delta;
+	int next = deck + delta;
 
-	return built && n >= 2 && next >= 0 && next < n;
+	return built && have_data && delta != 0 && next >= 0 && next < DECK_PAGES;
 }
 
 /*
@@ -2122,7 +2180,7 @@ static void rail_settled(lv_anim_t *a)
 
 void usage_view_page_preview(int delta, int pct)
 {
-	int to = delta == 0 ? -1 : cur_page + delta;
+	int to = delta == 0 ? -1 : deck + delta;
 
 	if (!built) {
 		return;
@@ -2136,19 +2194,19 @@ void usage_view_page_preview(int delta, int pct)
 	if (lv_anim_get(NULL, rail_settle_exec) != NULL) {
 		return;
 	}
-	if (to < 0 || to >= page_count() || pct <= 0) {
+	if (to < 0 || to >= DECK_PAGES || pct <= 0) {
 		/* Let go without committing: back to settled, at once. There is
 		 * nothing to animate towards -- the page did not change -- and
 		 * an eased retreat would read as a page change being undone
 		 * rather than as one that never started. */
-		to = cur_page;
+		to = deck;
 		pct = 100;
 		if (rail_a == -1 && rail_b == to && rail_pct == 100) {
 			return;
 		}
 		rail_a = -1;
 	} else {
-		rail_a = cur_page;
+		rail_a = deck;
 	}
 	/*
 	 * Dropped when nothing changed, because this arrives every drain tick
@@ -2164,6 +2222,32 @@ void usage_view_page_preview(int delta, int pct)
 	refresh_rail();
 }
 
+static void rail_move(int from)
+{
+	rail_a = from;
+	rail_b = deck;
+
+	lv_anim_t ra;
+
+	lv_anim_init(&ra);
+	lv_anim_set_var(&ra, NULL);
+	lv_anim_set_exec_cb(&ra, rail_settle_exec);
+	lv_anim_set_values(&ra, rail_pct, 100);
+	/* Time what is LEFT, so a stroke that had already dragged the rail
+	 * most of the way finishes quickly instead of crawling the last few
+	 * percent over a fifth of a second. */
+	/* Floored, not just scaled: a stroke that dragged the rail all the way
+	 * to 100 before firing would otherwise get a zero-length animation,
+	 * whose completion callback is what puts rail_a back to -1. */
+	lv_anim_set_time(&ra, MAX(30, RAIL_SETTLE_MS * (100 - rail_pct) / 100));
+	lv_anim_set_path_cb(&ra, lv_anim_path_ease_out);
+	lv_anim_set_completed_cb(&ra, rail_settled);
+	lv_anim_delete(NULL, rail_settle_exec);
+	lv_anim_start(&ra);
+
+	refresh_rail();
+}
+
 void usage_view_page_step(int delta)
 {
 	if (!usage_view_can_page(delta)) {
@@ -2172,6 +2256,20 @@ void usage_view_page_step(int delta)
 		usage_view_page_preview(0, 0);
 		return;
 	}
+
+	int from = deck;
+
+	deck += delta;
+	/* The dials only move between the two providers' own pages. The other
+	 * steps swap what covers them, and only the marks travel. */
+	if (deck == DECK_LOCAL || from == DECK_LOCAL || page_count() < 2) {
+		deck_sync();
+		usage_view_set_status(last_status);
+		render_age();
+		rail_move(from);
+		return;
+	}
+	delta = deck - cur_page;
 
 	/*
 	 * Where the rings are NOW, not where the page being left says they
@@ -2223,28 +2321,8 @@ void usage_view_page_step(int delta)
 	usage_view_set_status(last_status);
 	render_age();
 
-	rail_a = cur_page - delta;
-	rail_b = cur_page;
-
-	lv_anim_t ra;
-
-	lv_anim_init(&ra);
-	lv_anim_set_var(&ra, NULL);
-	lv_anim_set_exec_cb(&ra, rail_settle_exec);
-	lv_anim_set_values(&ra, rail_pct, 100);
-	/* Time what is LEFT, so a stroke that had already dragged the rail
-	 * most of the way finishes quickly instead of crawling the last few
-	 * percent over a fifth of a second. */
-	/* Floored, not just scaled: a stroke that dragged the rail all the way
-	 * to 100 before firing would otherwise get a zero-length animation,
-	 * whose completion callback is what puts rail_a back to -1. */
-	lv_anim_set_time(&ra, MAX(30, RAIL_SETTLE_MS * (100 - rail_pct) / 100));
-	lv_anim_set_path_cb(&ra, lv_anim_path_ease_out);
-	lv_anim_set_completed_cb(&ra, rail_settled);
-	lv_anim_delete(NULL, rail_settle_exec);
-	lv_anim_start(&ra);
-
-	refresh_rail();
+	deck_sync();
+	rail_move(from);
 
 	lv_anim_t a;
 
@@ -2512,9 +2590,12 @@ static void burn_timer_cb(lv_timer_t *t)
 	ARG_UNUSED(t);
 	burn_sync();
 	/* A plan or page change can take the stage away, or give it back. */
-	if (built && half_holds == 0 && stage_laid != stage_wanted()) {
-		layout_gauges();
-		render_gauges();
+	if (built && half_holds == 0) {
+		if (stage_laid != stage_wanted()) {
+			layout_gauges();
+			render_gauges();
+		}
+		deck_sync();
 	}
 }
 
@@ -2837,6 +2918,10 @@ static void render_age(void)
 	 * clock leaves it behaving exactly as it did rather than printing
 	 * "never" over a reading we are holding.
 	 */
+	if (deck == DECK_LOCAL || (deck == 1 && page_count() < 2)) {
+		lv_label_set_text(age_lbl, "");	/* not about these numbers */
+		return;
+	}
 	int32_t age = (pg[cur_page].have && pg[cur_page].age >= 0)
 			      ? pg[cur_page].age
 			      : age_s;
@@ -2883,14 +2968,81 @@ static int stage_pct(double v)
 	return v < 0 ? -1 : pct_int(v);
 }
 
+static struct {
+	int n, tot, pg;
+	bool seen;
+	uint32_t gen;
+	bool have[FMT_SROWS_PER_PAGE];
+	struct msg_srow row[FMT_SROWS_PER_PAGE];
+	int64_t at_ms[FMT_SROWS_PER_PAGE];
+} srows;
+
+/*
+ * Whose work is it? The state on the usage line is everybody's together. The
+ * sessions rows say whose, so with a Codex row there each character goes by
+ * its own rows; without one it is all the crab's, as ever.
+ */
+static void moods(void)
+{
+	enum mascot_mood m[2] = { MASCOT_CALM, MASCOT_CALM };
+	bool codex = false;
+
+	for (int i = 0; srows.pg == 0 && i < srows.n && i < FMT_SROWS_PER_PAGE; i++) {
+		if (!srows.have[i]) {
+			continue;
+		}
+		int who = srows.row[i].pv == 'x';
+		enum mascot_mood r;
+
+		switch (srows.row[i].k) {
+		case FMT_SROW_WAIT: r = MASCOT_NEEDS_YOU; break;
+		case FMT_SROW_FAIL: r = MASCOT_FAILED; break;
+		case FMT_SROW_IDLE: r = MASCOT_READY; break;
+		default:            r = MASCOT_WORKING; break;
+		}
+		/* Waiting first, then failed, then at work, then finished. */
+		static const uint8_t rank[] = { [MASCOT_CALM] = 0, [MASCOT_READY] = 1, [MASCOT_WORKING] = 2,
+						[MASCOT_FAILED] = 3, [MASCOT_NEEDS_YOU] = 4 };
+
+		codex |= who;
+		if (rank[r] > rank[m[who]]) {
+			m[who] = r;
+		}
+	}
+	if (!codex) {
+		switch (activity) {
+		case USAGE_ACTIVITY_RUNNING: m[0] = MASCOT_WORKING; break;
+		case USAGE_ACTIVITY_WAITING: m[0] = MASCOT_NEEDS_YOU; break;
+		case USAGE_ACTIVITY_STUCK:
+		case USAGE_ACTIVITY_FAILED:  m[0] = MASCOT_FAILED; break;
+		case USAGE_ACTIVITY_IDLE:    m[0] = MASCOT_READY; break;
+		default:                     m[0] = MASCOT_CALM; break;
+		}
+	}
+	mascot_mood(m[0]);
+	mascot_bot_mood(m[1]);
+}
+
 void usage_view_tick_1s(void)
 {
 	if (!built) {
 		return;
 	}
+	/* The crab learns from Claude's figures, whichever page is in front. */
+	int cl = strcmp(page_tag(1), "claude") == 0 ? 1 : 0;
+
+	if (pg[cl].have && strcmp(page_tag(cl), "codex") != 0) {
+		mascot_usage(stage_pct(pg[cl].s_pct), pg[cl].s_in_s,
+			     stage_pct(pg[cl].w_pct), pg[cl].w_in_s);
+	}
 	if (pg[cur_page].have) {
-		mascot_usage(stage_pct(pg[cur_page].s_pct), pg[cur_page].s_in_s,
-			     stage_pct(pg[cur_page].w_pct), pg[cur_page].w_in_s);
+		mascot_view(stage_pct(pg[cur_page].s_pct), pg[cur_page].s_in_s,
+			    stage_pct(pg[cur_page].w_pct), pg[cur_page].w_in_s);
+	}
+	local_page_tick();
+	moods();
+	if (rail_a < 0) {
+		refresh_rail();
 	}
 
 	if (boot_hint && overlay && !lv_obj_has_flag(overlay, LV_OBJ_FLAG_HIDDEN)
@@ -3088,14 +3240,6 @@ uint32_t usage_view_tone_text_hex(enum fmt_pip_tone t)
  * board asks for a page with `spage`). Each row keeps the uptime it arrived
  * at, so its age counts up between the daemon's updates.
  */
-static struct {
-	int n, tot, pg;
-	bool seen;
-	uint32_t gen;
-	bool have[FMT_SROWS_PER_PAGE];
-	struct msg_srow row[FMT_SROWS_PER_PAGE];
-	int64_t at_ms[FMT_SROWS_PER_PAGE];
-} srows;
 
 void usage_view_set_srow(const struct msg_srow *r, int64_t at_ms)
 {
@@ -3442,14 +3586,7 @@ static void refresh_dots(void)
 void usage_view_set_activity(enum usage_activity a)
 {
 	activity = a;
-	switch (a) {
-	case USAGE_ACTIVITY_RUNNING: mascot_mood(MASCOT_WORKING); break;
-	case USAGE_ACTIVITY_WAITING: mascot_mood(MASCOT_NEEDS_YOU); break;
-	case USAGE_ACTIVITY_STUCK:
-	case USAGE_ACTIVITY_FAILED:  mascot_mood(MASCOT_FAILED); break;
-	case USAGE_ACTIVITY_IDLE:    mascot_mood(MASCOT_READY); break;
-	default:                     mascot_mood(MASCOT_CALM); break;
-	}
+	moods();
 	/*
 	 * The STATUS too, not only the dots. This used to call refresh_dots()
 	 * alone, so once the hint learned to speak for execution state the
@@ -3598,8 +3735,7 @@ static void refresh_provider1(void)
 		 * rail follows by hiding its dots below two pages.
 		 */
 		lv_obj_set_style_bg_opa(provider_lbl,
-					page_count() >= 2 ? LV_OPA_COVER
-							  : LV_OPA_TRANSP, 0);
+					LV_OPA_COVER, 0);
 		/*
 		 * Hugs its text. A fixed width made a pill wide enough for
 		 * "claude code" around the word "Claude", which reads as a
@@ -3721,7 +3857,7 @@ void usage_view_set_provider2(const char *tag, double session_pct,
 			cur_page = 0;
 			render_gauges();
 		}
-		refresh_rail();
+		deck_sync();
 		return;
 	}
 
@@ -3740,8 +3876,10 @@ void usage_view_set_provider2(const char *tag, double session_pct,
 	pg[1].w_in_s = weekly_resets_in_s;
 	pg[1].stale = stale;
 	pg[1].have = true;
-
-	refresh_rail();
+	if (deck == 1 && cur_page == 0) {	/* it came while its page was up */
+		cur_page = 1;
+	}
+	deck_sync();
 	if (cur_page == 1) {
 		render_gauges();
 	}
@@ -4194,6 +4332,7 @@ void usage_view_apply_theme(void)
 	}
 
 	render_gauges();	/* arcs, and refresh_provider1() with them */
+	local_page_repaint();
 	refresh_rail();
 	usage_view_set_status(last_status);	/* hint, link icon, pips */
 	lv_obj_invalidate(gauge_scr);

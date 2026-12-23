@@ -26,6 +26,7 @@
 #include "svc_state.h"
 #include "net_time.h"
 #include "mascot.h"
+#include "local_page.h"
 #include "version.h"
 #include "cfg_store.h"
 #include "theme.h"
@@ -253,7 +254,7 @@ static void emit(const char *json)
  * develop's seven first (svc to ask), then the WiFi branch's three, then
  * sessions: order means nothing to the daemon, which reads the list as a
  * set, but a shipped cap keeps its place. */
-#define BOARD_CAPS "\"caps\":[\"svc\",\"theme\",\"edit_done\",\"burn\",\"plan\",\"spendburn\",\"ask\",\"wifi\",\"logo\",\"pref\",\"sessions\"]"
+#define BOARD_CAPS "\"caps\":[\"svc\",\"theme\",\"edit_done\",\"burn\",\"plan\",\"spendburn\",\"ask\",\"wifi\",\"logo\",\"pref\",\"sessions\",\"local\"]"
 
 /*
  * The board's id, as hello and pref both say it: hwinfo's device id in hex,
@@ -302,8 +303,8 @@ void proto_send_pref(void)
 	 * had nothing but board.json's memory to say which board it was --
 	 * and a remembered id must never decide whose theme wins.
 	 *
-	 * 228 bytes at its widest ("claude", a 32-digit id, bright 100, ok
-	 * and the eleven caps), measured by tests/pc/test_board_caps.py, which
+	 * 236 bytes at its widest ("claude", a 32-digit id, bright 100, ok
+	 * and the twelve caps), measured by tests/pc/test_board_caps.py, which
 	 * fails if it outgrows this. "sessions" took it from 217 (issue #18,
 	 * 2026-11-24), still 28 under the buffer. It was 119 in 128 before Task 6.3 added
 	 * focus, bright, view, ok and the logo and pref caps, 185 on the WiFi
@@ -344,8 +345,8 @@ static void send_hello(void)
 	uint32_t cause = 0;
 	(void)hwinfo_get_reset_cause(&cause);
 
-	/* 214 bytes at its widest (a 32-digit id, reset 0xffffffff, fw
-	 * "1.4.0", the eleven caps), measured by tests/pc/test_board_caps.py,
+	/* 222 bytes at its widest (a 32-digit id, reset 0xffffffff, fw
+	 * "1.4.0", the twelve caps), measured by tests/pc/test_board_caps.py,
 	 * which fails if it outgrows this; a truncated hello is not JSON.
 	 * "sessions" added 11 to the 203 of ten caps (2026-11-24). It
 	 * was 171 on the WiFi branch alone and 180 on develop alone, each in a
@@ -1719,6 +1720,9 @@ static void dispatch(const char *json, enum proto_src src)
 				       " (%d)\n", rc);
 			}
 		}
+	} else if (strcmp(type, "local") == 0) {
+		/* What local models are doing. Never echoed or logged. */
+		local_page_line(json);
 	} else if (strcmp(type, "crab") == 0) {
 		/* Who the crab is for, over the cable only. Never echoed. */
 		static char nm[24], ms[160];

@@ -7826,7 +7826,7 @@ def main(argv=None) -> int:
     # Also the self-test in pc/update.py: a replacement binary has to run and
     # say what it is before it is allowed to become the login service's target.
     parser.add_argument("--version", action=_Version,
-                        version=f"blink {RELEASE_VERSION}")
+                        version=f"blink {RELEASE_VERSION} (crab)")
     sub = parser.add_subparsers(dest="cmd")
     install_p = sub.add_parser(
         "install", help="Set everything up (this is the default)")
