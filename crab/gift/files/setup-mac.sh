@@ -7,9 +7,9 @@ domain="gui/$(id -u)"
 blink="$HOME/.blink/bin/blink"
 # The crab's own build of Blink 1.5.2. The standard one leaves the crab's local
 # models page empty, so that one is replaced.
-base="https://github.com/Ausnguy/blink-crab/releases/download/crab-app-3"
-sha_arm=2966b7e30fb20fde982f3dd4fed02a3988fc8f8c8e9395deb59d3ff842495b67
-sha_intel=33bbc130f63002f405e86ad5bf15e8ef223102533e88d03857b7f6da4fd6cea6
+base="https://github.com/Ausnguy/blink-crab/releases/download/crab-app-4"
+sha_arm=ae6d3add97998c82bfce57bde58da0b856c7e41eccb20352dadedba1de3221b3
+sha_intel=e6a22486ed960bfba7635c82ca12063ed12d9f89cf6e31e5bb5cccf818e32322
 tmp=""
 trap '[ -n "$tmp" ] && rm -rf "$tmp"' EXIT
 

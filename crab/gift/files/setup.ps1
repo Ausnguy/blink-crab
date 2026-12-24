@@ -10,8 +10,8 @@ $claude = Join-Path $env:USERPROFILE '.local\bin\claude.exe'
 $blink = Join-Path $env:USERPROFILE '.blink\bin\blink.exe'
 # The crab's own build of Blink 1.5.2. The standard one leaves the crab's local
 # models page empty, so that one is replaced.
-$zipUrl = 'https://github.com/Ausnguy/blink-crab/releases/download/crab-app-3/blink-windows-x86_64.zip'
-$zipSha = '5383eb05145961af6d602ae5d87b0ea61fa1f9e1e9712ac1969312315ca19981'
+$zipUrl = 'https://github.com/Ausnguy/blink-crab/releases/download/crab-app-4/blink-windows-x86_64.zip'
+$zipSha = 'bb6f649fe24bdd4517f9c8c24103b5dfd94cd59c52c6bb520e7485624d020c08'
 
 function Get-ClaudePath {
     if (Test-Path $claude) { return $claude }

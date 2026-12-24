@@ -9,4 +9,5 @@ void touch_default_map(struct touch_map *t);
 void touch_setup_mode(bool on);
 /* The finger now. False when it is up. `seq` moves with every reading. */
 bool touch_raw(int *rx, int *ry, unsigned *seq);
+void touch_seen(int *z, int *dx, int *dy);
 #endif

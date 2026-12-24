@@ -35,6 +35,7 @@
 #define AGREE_PX 10
 #define LAND_TRIES 4		/* a fast swipe never agrees with itself */
 #define UP_POLLS 4
+#define ROUGH_POLLS 3		/* a noisy panel is still better than a deaf one */
 #define QUIET_POLLS 5
 #define SAY_MS 40		/* a finger held still is still there */
 
@@ -49,6 +50,7 @@ static K_WORK_DELAYABLE_DEFINE(poll_work, poll);
 static struct touch_map map;
 static struct k_spinlock lock;
 static bool setup, down, said_down;
+static int rough, seen_z, seen_dx, seen_dy;
 static int tries, low, quiet, cx, cy, sx, sy, raw_x, raw_y;
 static unsigned raw_seq;
 static int64_t said_at;
@@ -80,6 +82,8 @@ static int sample(int *rx, int *ry, bool *steady)
 	*rx = touch_middle(x, KEEP, &dx);
 	*ry = touch_middle(y, KEEP, &dy);
 	*steady = dx <= SPREAD_MAX && dy <= SPREAD_MAX;
+	seen_dx = dx;
+	seen_dy = dy;
 	return z / KEEP;
 }
 
@@ -114,7 +118,9 @@ static void poll(struct k_work *work)
 	ARG_UNUSED(work);
 	if (z > (down ? Z_UP : Z_DOWN)) {
 		low = quiet = 0;
-		if (steady) {
+		seen_z = z;
+		rough = steady ? 0 : rough + 1;
+		if (steady || rough >= ROUGH_POLLS) {
 			touch_map_at(&map, rx, ry, &x, &y);
 			bool near = tries > 0 && abs(x - cx) <= AGREE_PX && abs(y - cy) <= AGREE_PX;
 
@@ -142,7 +148,7 @@ static void poll(struct k_work *work)
 			tries = low = 0;
 		}
 	} else {
-		tries = 0;
+		tries = rough = 0;
 		quiet++;
 	}
 	if (said_down && (!down || setup)) {
@@ -205,3 +211,11 @@ static int init(const struct device *dev)
 	return gpio_add_callback(irq.port, &irq_cb);
 }
 DEVICE_DT_INST_DEFINE(0, init, NULL, NULL, NULL, POST_KERNEL, CONFIG_INPUT_INIT_PRIORITY, NULL);
+
+/* For the setup's log: how hard and how noisy the last touch was. */
+void touch_seen(int *z, int *dx, int *dy)
+{
+	*z = seen_z;
+	*dx = seen_dx;
+	*dy = seen_dy;
+}

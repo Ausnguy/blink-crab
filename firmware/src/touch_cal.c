@@ -143,7 +143,10 @@ static void finish(void)
 
 static void taken(void)
 {
-	int a, b;
+	int a, b, z, dx, dy;
+
+	touch_seen(&z, &dx, &dy);
+	printk("[touch] dot %d: %d readings, z %d, noise %d %d\n", n + 1, got, z, dx, dy);
 
 	raw[n][0] = touch_middle(tx, got, &a);
 	raw[n][1] = touch_middle(ty, got, &b);
