@@ -55,7 +55,7 @@ from pc.protocol import UNKNOWN_TYPE, WIRE_TYPES
 # line templates here and every change to a log line failed a test.
 PHRASES = dict.fromkeys(
     "ask bl boot burn cfg crab claude desktop fatal focus local logo mem panel plan proto "
-    "settings sleep slide swipe tap test time touch usage watchdog".split(),
+    "settings sleep slide swipe tap test time tokens touch usage watchdog".split(),
     ())
 PHRASES.update({
     "bridge": (

@@ -55,7 +55,7 @@ $CC -O1 -w -DLV_CONF_INCLUDE_SIMPLE=1 -DCONFIG_BLINK_TOUCH_INJECT=1 \
 	"$ROOT/firmware/src/settings_icons.c" \
 	"$ROOT/firmware/src/ui_theme.c" \
 	"$ROOT/firmware/src/usage_view.c" \
-	"$ROOT/firmware/src/mascot.c" "$ROOT/firmware/src/friends.c" "$ROOT/firmware/src/local_page.c" "$ROOT/firmware/src/font_hero_40.c" \
+	"$ROOT/firmware/src/mascot.c" "$ROOT/firmware/src/friends.c" "$ROOT/firmware/src/local_page.c" "$ROOT/firmware/src/token_line.c" "$ROOT/firmware/src/font_hero_40.c" "$ROOT/firmware/src/font_dial_26.c" \
 	"$ROOT/firmware/src/crab.c" \
 	"$ROOT/firmware/src/fmt.c" \
 	"$ROOT/firmware/src/usage_state.c" \

@@ -16,6 +16,16 @@ Download this repo (**Code > Download ZIP**), open `crab/gift`, and follow **Rea
 
 Setup installs this fork's own Blink app, which the Local page needs. It looks for updates in this repo, not in Blink's, so an official update does not replace the crab.
 
+## Tokens by day, month and year
+
+The line under the dials, `Today 3.1M . Dec 84.2M . 2026 1.3B+`, is every token Claude Code or Codex went through on this computer: read, written, and read again from the cache, which is most of them. Claude on the web is not in it.
+
+The counts come from the logs both programs keep. Claude Code deletes its logs after about a month, so the app keeps the daily totals itself, in `~/.blink/token-days.json`: a number for each day and nothing else. A `+` means the start of that year was already gone when the count began.
+
+## Touch
+
+These touchscreens differ from one to the next, so each board gets its own setup: hold the BOOT button on the back for a second and let go (or Settings > About > Set up touch), then tap five dots. The result stays on the board through updates. `firmware/src/touch_cyd.c` reads the chip in place of Zephyr's driver and says why; `touch_cal.c` is the setup.
+
 ## The Local page
 
 It finds these by itself while they run on the same computer:
@@ -52,6 +62,7 @@ For a model on another computer, or another port, make `~/.blink/local-models.js
 | The light | `light()` in `firmware/src/mascot.c` |
 | The robot and the llama | `firmware/src/friends.c`, and their words `b_...` and `l_...` in `firmware/src/mascot.c` |
 | The Local page's layout | `firmware/src/local_page.c` |
+| The token line, and how tokens are counted | `firmware/src/token_line.c`, `pc/token_days.py` |
 | Which programs it finds, and how | `pc/local_models.py` |
 | XP, levels, streaks and forecasts | `firmware/src/crab.c` |
 | Dial sizes and text positions | the `STAGE_` values in `firmware/src/usage_view.c` |

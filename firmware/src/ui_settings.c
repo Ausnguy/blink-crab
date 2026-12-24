@@ -21,6 +21,7 @@
 #include <string.h>
 
 #include "ui_settings.h"
+#include "touch_cal.h"
 #include "cfg_store.h"
 #include "whatsnew.h"
 #include "ui_boot.h"
@@ -4631,6 +4632,12 @@ static void about_gesture_cb(lv_event_t *e)
 	}
 }
 
+static void touch_row_cb(lv_event_t *e)
+{
+	ARG_UNUSED(e);
+	touch_cal_start();
+}
+
 static void show_about(void)
 {
 	char v[40];
@@ -4655,6 +4662,12 @@ static void show_about(void)
 	top += KV_H;
 	fmt_uptime(k_uptime_get() / 1000, v, sizeof(v));
 	kv_row(about_ov, top, "Up for", v, true);
+	if (touch_cal_start != 0) {
+		lv_obj_t *b = mk_btn(about_ov, "Set up touch", COL_TRACK, touch_row_cb, NULL);
+
+		lv_obj_set_size(b, 296, 36);
+		lv_obj_align(b, LV_ALIGN_BOTTOM_MID, 0, -6);
+	}
 }
 
 static void about_open_cb(void *unused)
@@ -5601,6 +5614,12 @@ static void tune_gestures(void)
 
 void ui_settings_attach(lv_obj_t *scr)
 {
+	static bool cal_on;
+
+	if (!cal_on && touch_cal_init != 0) {
+		cal_on = true;
+		touch_cal_init();
+	}
 	tune_gestures();
 	/*
 	 * The gauge screen's swipes come from ui_swipe, not from LVGL. There

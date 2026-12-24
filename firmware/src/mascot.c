@@ -340,7 +340,7 @@ static bool next_fact(uint32_t *rgb)
 			if (used < 1) {
 				continue;	/* nothing to say yet */
 			}
-			snprintf(fact, sizeof(fact), "Today %d%% of %d%%", used, of);
+			snprintf(fact, sizeof(fact), "Today %d of %d%%", used, of);
 			*rgb = used > of ? p->mid : p->text;
 			return true;
 		}
@@ -373,7 +373,7 @@ static bool next_fact(uint32_t *rgb)
 				continue;
 			}
 			snprintf(fact, sizeof(fact), n == 1 ? "1 prompt today"
-				 : n < 100 ? "%d prompts today" : "%d prompts!", n);
+				 : n < 100 ? "%d prompts" : "%d prompts!", n);
 			*rgb = p->g1;
 			return true;
 		}
@@ -527,7 +527,7 @@ static void tick_draw(lv_event_t *e)
 	d.color = lv_color_hex(theme_pal()->bg);
 	d.width = 6;
 	lv_draw_line(lv_event_get_layer(e), &d);
-	d.color = lv_color_hex(theme_pal()->text);
+	d.color = lv_color_hex(theme_pal()->dim);	/* white is the arc's own end */
 	d.width = 3;
 	lv_draw_line(lv_event_get_layer(e), &d);
 }
@@ -592,16 +592,7 @@ static void friend_word(void)
 	uint32_t rgb = theme_pal()->text;
 
 	if (skin == SKIN_LLAMA) {
-		static uint8_t f;
-
-		if (!said_fact) {
-			said_fact = true;
-			if (local_page_fact(f++, fact, sizeof(fact))) {
-				say(fact, theme_pal()->g2);
-				return;
-			}
-		}
-		said_fact = false;
+		/* No facts: the page beside it has them all. */
 		switch (local_page_state()) {
 		case LOCAL_GEN:   say(PICK(l_gen), WOOLLY); break;
 		case LOCAL_LOAD:  say(PICK(l_load), WOOLLY); break;
@@ -890,7 +881,7 @@ static bool catch_visitor(void)
 	bool first = !(me.seen >> visitor & 1);
 
 	me.seen |= (uint16_t)(1u << visitor);
-	snprintf(t, sizeof(t), first ? "New: %s!" : "Hi, %s!", v_name[visitor]);
+	snprintf(t, sizeof(t), first ? "New: %s" : "Hi, %s!", v_name[visitor]);
 	tell(t, first ? GOLD : PINK);
 	if (first) {
 		me.xp += 25;
@@ -1489,9 +1480,9 @@ static void task_finished(uint32_t secs)
 	/* Most tasks take seconds. Those count, but only a wait is worth a fuss. */
 	if (secs >= 60) {
 		if (secs < 3600) {
-			snprintf(b, sizeof(b), "Done in %u min!", (unsigned)(secs / 60));
+			snprintf(b, sizeof(b), "Done in %u min", (unsigned)(secs / 60));
 		} else {
-			hours(b, "Done in", secs / 60, "!");
+			hours(b, "Done in", secs / 60, "");
 		}
 		tell(b, p->low);
 		done_lit = true;
@@ -1745,7 +1736,7 @@ static void tick(lv_timer_t *t)
 	    (ui_settings_busy != NULL && ui_settings_busy())) {
 		return;
 	}
-	lv_color_t want = lv_color_hex(theme_pal()->text);
+	lv_color_t want = lv_color_hex(theme_pal()->dim);
 
 	if (!lv_color_eq(lv_obj_get_style_text_color(at_s, 0), want)) {	/* new theme */
 		lv_obj_set_style_text_color(at_s, want, 0);
@@ -1830,7 +1821,7 @@ void mascot_build(lv_obj_t *parent)
 	lv_label_set_long_mode(word, LV_LABEL_LONG_CLIP);
 	lv_obj_set_style_text_align(word, LV_TEXT_ALIGN_CENTER, 0);
 	lv_obj_set_style_text_color(word, lv_color_hex(CLAY), 0);
-	lv_obj_align(word, LV_ALIGN_TOP_MID, 0, MASCOT_Y + MASCOT_H_PX + 12);
+	lv_obj_align(word, LV_ALIGN_TOP_MID, 0, MASCOT_Y + MASCOT_H_PX + 6);
 	lv_obj_add_flag(word, LV_OBJ_FLAG_HIDDEN);
 	lv_obj_add_flag(word, LV_OBJ_FLAG_CLICKABLE);
 	lv_obj_add_flag(word, LV_OBJ_FLAG_GESTURE_BUBBLE);
@@ -1896,7 +1887,7 @@ void mascot_show(enum mascot_skin who, enum mascot_place where)
 	}
 	lv_obj_align(obj, LV_ALIGN_TOP_MID, where == AT_LEFT ? MASCOT_LEFT_CX - 160 : 0, MASCOT_Y);
 	lv_obj_align(word, LV_ALIGN_TOP_MID, where == AT_LEFT ? MASCOT_LEFT_CX - 160 : 0,
-		     where == AT_LEFT ? MASCOT_Y + MASCOT_H_PX - 1 : MASCOT_Y + MASCOT_H_PX + 12);
+		     where == AT_LEFT ? MASCOT_Y + MASCOT_H_PX - 1 : MASCOT_Y + MASCOT_H_PX + 6);
 	if (fresh && shown) {
 		move = M_REST;
 		move_t = 0;

@@ -6,7 +6,7 @@ menu "Blink"
 
 config BLINK_TOUCH_TRACE
 	bool "Touch trace diagnostic"
-	depends on INPUT_XPT2046
+	depends on INPUT
 	help
 	  Record every XPT2046 report into a RAM ring and dump it as CSV over
 	  the console when the finger lifts. Diagnostic only -- enable via
@@ -131,7 +131,7 @@ config BLINK_TEST_HANG_AFTER_BOOT
 
 config BLINK_TOUCH_INJECT
 	bool "Let the PC drive the touch panel (bench builds only)"
-	depends on INPUT_XPT2046
+	depends on INPUT
 	help
 	  BENCH BUILDS ONLY. NEVER SHIP THIS.
 

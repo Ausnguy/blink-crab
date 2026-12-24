@@ -30,23 +30,30 @@ READING THE SCREEN
     Back at 9:00 PM    you are out until then
     Fresh limit!       your 5-hour limit just reset
 - The clock follows your computer's time zone.
-- The white tick on each dial is where steady use would put you by now. If
+- The grey tick on each dial is where steady use would put you by now. If
   your dial is past the tick, you are using it faster than the limit refills.
     Working 12 min     how long Claude has been on this prompt
-    Done in 14 min!    it just finished (only for prompts over a minute)
+    Done in 14 min     it just finished (only for prompts over a minute)
     Waiting 8 min      Claude has been waiting on you
     Fuel: ~40 min      about how much Claude work you have left. It learns
                        this from how you use Claude, so give it a day or two.
-    Today 9% of 14%    today's share of your weekly limit, and what you used
+    Today 9 of 14%     today's share of your weekly limit, and what you used
     70% unused!        the reset is near, so it is a good time for a big job
     Chat 83% full      this chat is getting long; /compact helps (only when
                        you use Claude Code in a terminal)
+
+IF TAPS LAND IN THE WRONG PLACE
+Hold the BOOT button on the back for a second, let go, and tap the five dots.
+It is also in Settings, under About. A fingernail works better than a fingertip.
 
 MORE PAGES
 Swipe left to go on, right to go back. The dots at the bottom show where you
 are. The order is Claude, Codex, local models, then Settings.
 - Codex: the same dials for your Codex limits, with a robot that acts out what
   Codex is doing. It fills in after you use Codex on this computer.
+- Under the dials: your tokens today, this month and this year, on this
+  computer. Cached tokens count too, which is why the numbers are so big. A +
+  after the year means its start was too long ago to count.
 - Local models: what your own models are doing. It finds Ollama, LM Studio,
   llama.cpp, KoboldCpp and vLLM by itself while they run.
     Big number         the speed, in tokens per second

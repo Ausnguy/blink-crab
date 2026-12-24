@@ -188,6 +188,7 @@ class LineReader:
 # bench board on a desk daemon logs them by name too.
 WIRE_TYPES = frozenset({
     "local",     # this fork: what local models are doing (pc/local_models.py)
+    "tok",       # this fork: tokens by day, month, year (pc/token_days.py)
     "crab",      # this fork: who the crab is for (crab/personalize.py)
     # board -> host
     "hello", "ping", "pref", "ota_query", "ota_flash", "theme_now",
@@ -264,6 +265,7 @@ TAP_FIELDS = {
     "crab": frozenset({"t"}),
     # Which model somebody runs, and when, is theirs.
     "local": frozenset({"t"}),
+    "tok": frozenset({"t"}),        # how much somebody works is theirs too
     "panel": frozenset({"t", "panel"}),
     "session": frozenset({"t", "n"}),
     "status": frozenset({"t", "state"}),

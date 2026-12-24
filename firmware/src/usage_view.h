@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+void usage_view_tokens(void);	/* a `tok` line came: make room for it */
 #include "msg_parse.h"	/* struct msg_srow, and fmt.h's tones with it */
 
 /*

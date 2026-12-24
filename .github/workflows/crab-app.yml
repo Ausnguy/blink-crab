@@ -33,7 +33,7 @@ jobs:
       - run: python -m pip install -q pytest -r pc/requirements.txt
       - name: local models, on this system
         run: |
-          python -m pytest -q tests/pc/test_local_models.py
+          python -m pytest -q tests/pc/test_local_models.py tests/pc/test_token_days.py
           python -c "import time; from pc.local_models import Gpu; print('graphics:', Gpu().read(time.monotonic()))"
       - run: sh tools/build_binary.sh
       - if: runner.os == 'Linux'

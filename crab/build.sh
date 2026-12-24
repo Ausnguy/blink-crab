@@ -9,6 +9,8 @@ source tools/lib_zephyr.sh; blink_zephyr_activate
 echo "== crab logic test"
 gcc -w -fsanitize=address,undefined -Ifirmware/src crab/tests/crab_test.c firmware/src/crab.c -o /tmp/t && /tmp/t
 
+gcc -Wall -fsanitize=address,undefined -Ifirmware/src crab/tests/touch_test.c -o /tmp/tt && /tmp/tt
+
 echo "== preview"
 for shots in preview pages; do
 cp crab/tests/$shots.c tools/panel_render/crab_preview.c

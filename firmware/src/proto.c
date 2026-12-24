@@ -27,6 +27,8 @@
 #include "net_time.h"
 #include "mascot.h"
 #include "local_page.h"
+#include "token_line.h"
+#include "touch_cal.h"
 #include "version.h"
 #include "cfg_store.h"
 #include "theme.h"
@@ -1723,10 +1725,13 @@ static void dispatch(const char *json, enum proto_src src)
 	} else if (strcmp(type, "local") == 0) {
 		/* What local models are doing. Never echoed or logged. */
 		local_page_line(json);
+	} else if (strcmp(type, "tok") == 0) {
+		token_line_msg(json);		/* theirs too: never logged */
+		usage_view_tokens();
 	} else if (strcmp(type, "crab") == 0) {
 		/* Who the crab is for, over the cable only. Never echoed. */
 		static char nm[24], ms[160];
-		double bd = -1, lo = -1, arm = 0, rst = 0, tst = -1;
+		double bd = -1, lo = -1, arm = 0, rst = 0, tst = -1, cal = 0;
 
 		if (src != PROTO_SRC_USB) {
 			return;
@@ -1739,7 +1744,12 @@ static void dispatch(const char *json, enum proto_src src)
 		num(json, "arm", &arm, 0, 1);
 		num(json, "reset", &rst, 0, 1);
 		num(json, "test", &tst, -1, 40);
-		if (tst >= 0) {
+		num(json, "cal", &cal, 0, 1);
+		if (cal > 0) {
+			if (touch_cal_start != 0) {
+				touch_cal_start();
+			}
+		} else if (tst >= 0) {
 			mascot_test((int)tst);
 		} else {
 			mascot_setup(hn ? nm : NULL, hm ? ms : NULL, (int)bd, (int)lo,

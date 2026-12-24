@@ -13,6 +13,7 @@
 #include "usage_view.h"
 #include "mascot.h"
 #include "local_page.h"
+#include "token_line.h"
 #include "usage_layout.h"
 #include "fmt.h"
 #include "usage_state.h"
@@ -523,12 +524,13 @@ static lv_color_t arc_tint(const struct gauge *g, double pct);
  * which tests/theme already holds to 4.5:1 as text on every theme because the
  * hint line wears them.
  */
+static bool stage_big(void);
 static lv_color_t countdown_colour(const struct gauge *g)
 {
 	if (is_focus_line(g) && g->shown >= 60.0) {
 		return severity(g->shown);
 	}
-	return COL_DIM;
+	return stage_big() ? COL_TEXT : COL_DIM;
 }
 
 /*
@@ -540,8 +542,14 @@ static lv_color_t countdown_colour(const struct gauge *g)
 #define STAGE_SZ	92
 #define STAGE_Y		60
 #define STAGE_ARC_W	12
-#define STAGE_NAME_Y	159
-#define STAGE_CD_Y	176
+#define STAGE_NAME_Y	154
+#define STAGE_CD_Y	170
+/* A two-window page says less and larger: "5h" and "Week" in the open end of
+ * the ring, the time left under it at 20 px, and its clock time under that. */
+#define STAGE_GAP_Y	137
+#define STAGE_LEFT_Y	157
+LV_FONT_DECLARE(font_dial_26);
+static void set_title(void);
 static bool stage_laid;
 static bool stage_wanted(void);
 static lv_obj_t *gauge_scr;
@@ -700,6 +708,15 @@ static void show_session_side(bool gauge)
  */
 static void set_pct_font(struct gauge *g, const lv_font_t *f)
 {
+	if (stage_laid) {
+		f = stage_big() && strlen(lv_label_get_text(g->pct)) <= 3 ? &font_dial_26 : &lv_font_montserrat_20;
+		if (lv_obj_get_style_text_font(g->pct, 0) != f) {
+			lv_obj_set_style_text_font(g->pct, f, 0);
+			lv_obj_align(g->pct, LV_ALIGN_TOP_MID, g == &weekly ? STAGE_CX : -STAGE_CX,
+				     STAGE_Y + (STAGE_SZ - lv_font_get_line_height(f)) / 2);
+		}
+		return;
+	}
 	if (lv_obj_get_style_text_font(g->pct, 0) == f) {
 		return;
 	}
@@ -747,6 +764,32 @@ static void size_right_countdown(void)
 /* A gauge where the two-gauge screen keeps it: the geometry build_gauge()
  * gave it, restated so leaving Focus puts back exactly that -- with the
  * spend page's font and width where that page needs them. */
+static bool stage_big(void)
+{
+	return stage_laid && plan_of(cur_page) == PLAN_KIND_WINDOWS;
+}
+
+static const char *window_name(const struct gauge *g)
+{
+	return g == &weekly ? stage_big() ? "Week" : "WEEKLY 7d" : stage_big() ? "5h" : "SESSION 5h";
+}
+
+/* The words round a dial on the stage, by what kind of page it is. */
+static void stage_words(struct gauge *g)
+{
+	bool big = stage_big();
+	const lv_font_t *f = big ? &lv_font_montserrat_20 : &lv_font_montserrat_14;
+	int cx = g == &weekly ? STAGE_CX : -STAGE_CX;
+
+	if (!stage_laid || lv_obj_get_style_text_font(g->countdown, 0) == f) {
+		return;
+	}
+	lv_obj_set_style_text_font(g->countdown, f, 0);
+	lv_obj_align(g->countdown, LV_ALIGN_TOP_MID, cx, big ? STAGE_LEFT_Y : STAGE_CD_Y);
+	lv_obj_align(g->name, LV_ALIGN_TOP_MID, cx, big ? STAGE_GAP_Y : STAGE_NAME_Y);
+	lv_obj_set_style_text_color(g->countdown, countdown_colour(g), 0);
+}
+
 static void place_side(struct gauge *g, lv_coord_t cx)
 {
 	if (stage_laid) {
@@ -770,6 +813,16 @@ static void place_side(struct gauge *g, lv_coord_t cx)
 	if (g == &weekly && plan_of(cur_page) == PLAN_KIND_SPEND) {
 		fit_spent_pct();
 		size_right_countdown();
+	}
+	/* Both kinds of page start from the small words (stage_words). */
+	lv_obj_set_style_text_font(g->countdown, &lv_font_montserrat_14, 0);
+	lv_obj_set_style_text_color(g->countdown, countdown_colour(g), 0);
+	if (plan_of(cur_page) == PLAN_KIND_WINDOWS) {
+		lv_label_set_text(g->name, window_name(g));
+	}
+	stage_words(g);
+	if (stage_laid) {
+		set_pct_font(g, NULL);
 	}
 	show_obj(g->arc, true);
 	show_obj(g->pct, true);
@@ -863,6 +916,8 @@ static void layout_gauges(void)
 	lv_obj_align(big->arc, LV_ALIGN_TOP_MID, 0, FOCUS_ARC_Y);
 	lv_obj_set_style_text_font(big->pct, &font_focus_40, 0);
 	lv_obj_set_width(big->pct, FOCUS_PCT_MAX_W);
+	lv_obj_set_style_text_font(big->countdown, &lv_font_montserrat_14, 0);
+	lv_obj_set_style_text_font(small->countdown, &lv_font_montserrat_14, 0);
 	/* Clipped, not wrapped, as a last resort: paint_pct() already drops
 	 * to the 20 px font from 200% (see FOCUS_PCT_MAX_W), and a wrapped
 	 * figure would fall onto the caption. paint_pct() also picks the
@@ -891,6 +946,8 @@ static lv_color_t arc_tint(const struct gauge *g, double pct)
 static void render_countdown(struct gauge *g)
 {
 	char buf[FMT_COUNTDOWN_MAX];
+
+	stage_words(g);
 
 	/*
 	 * Plan pages put other words under the gauges, and they are decided in
@@ -1052,6 +1109,9 @@ static void paint_pct(struct gauge *g, double pct)
 	} else {
 		snprintf(buf, sizeof(buf), "%d%%", (int)pct_int(pct));
 		lv_label_set_text(g->pct, buf);
+		if (stage_laid) {
+			set_pct_font(g, NULL);
+		}
 		lv_arc_set_value(g->arc, arc_value(pct));
 		lv_obj_set_style_arc_color(g->arc, arc_tint(g, pct),
 					   LV_PART_INDICATOR);
@@ -1149,7 +1209,7 @@ static void render_captions(void)
 		lv_label_set_text(session.name, "SPEND");
 		break;
 	default:
-		lv_label_set_text(session.name, "SESSION 5h");
+		lv_label_set_text(session.name, window_name(&session));
 		break;
 	}
 }
@@ -1164,7 +1224,7 @@ static void render_weekly(void)
 	/* One window, so the gauge never needs to say which one it is showing
 	 * -- but it still says it, because "WEEKLY 7d" is the honest name for
 	 * the number under it. */
-	lv_label_set_text(weekly.name, "WEEKLY 7d");
+	lv_label_set_text(weekly.name, window_name(&weekly));
 	/* Back from a spend page's dollars, which may have been at 16. */
 	if (!focus_on) {
 		set_pct_font(&weekly, &lv_font_montserrat_20);
@@ -1258,6 +1318,7 @@ void usage_view_deinit(void)
 	burn_on = false;
 	mascot_gone();
 	local_page_gone();
+	token_line_gone();
 	for (int i = 0; i < PIP_MAX; i++) {
 		pip[i] = NULL;
 		pip_num[i] = NULL;
@@ -1531,6 +1592,7 @@ void usage_view_init(void)
 	 * show; layout_gauges() below is what decides. Before the chevrons,
 	 * the toast and the takeover, so all three still draw over it. */
 	burn_build(scr);
+	token_line_build(scr);
 	local_page_build(scr);	/* over the dials, under the character */
 	mascot_build(scr);
 
@@ -1686,6 +1748,7 @@ void usage_view_set_focus(bool on, bool weekly_big)
 	if (provider_lbl) {
 		lv_obj_set_style_text_opa(provider_lbl, LV_OPA_COVER, 0);
 	}
+	token_line_opa(LV_OPA_COVER);
 	layout_gauges();
 	render_gauges();
 	usage_view_set_status(last_status);	/* what morph_done() would do */
@@ -2016,6 +2079,7 @@ static void morph_text_opa(int32_t t)
 	lv_opa_t o = (lv_opa_t)(d * LV_OPA_COVER / MORPH_MID);
 
 	lv_obj_set_style_text_opa(provider_lbl, o, 0);
+	token_line_opa(o);
 	lv_obj_set_style_text_opa(session.countdown, o, 0);
 	lv_obj_set_style_text_opa(weekly.countdown, o, 0);
 }
@@ -2104,7 +2168,7 @@ static void morph_exec(void *unused, int32_t t)
 			if (plan_of(cur_page) != PLAN_KIND_WINDOWS) {
 				render_plan_right();
 			} else if (plan_rec.tag[0] != '\0') {
-				lv_label_set_text(weekly.name, "WEEKLY 7d");
+				lv_label_set_text(weekly.name, window_name(&weekly));
 				/*
 				 * And its figure back at 20 px. Dollars too
 				 * wide for the hollow ("~$4444") put the
@@ -2143,6 +2207,7 @@ static void morph_done(lv_anim_t *a)
 	 * it is a style, not a value, and nothing else in this file sets it.
 	 */
 	lv_obj_set_style_text_opa(provider_lbl, LV_OPA_COVER, 0);
+	token_line_opa(LV_OPA_COVER);
 	lv_obj_set_style_text_opa(session.countdown, LV_OPA_COVER, 0);
 	lv_obj_set_style_text_opa(weekly.countdown, LV_OPA_COVER, 0);
 	render_gauges();
@@ -3748,6 +3813,40 @@ static void refresh_provider1(void)
 		 */
 		lv_obj_set_width(provider_lbl, LV_SIZE_CONTENT);
 		lv_obj_set_style_max_width(provider_lbl, PILL_MAX_W, 0);
+		/* On the stage the header names the page, once, and the tokens
+		 * have the pill's place. */
+		bool here = stage_laid && !(deck == 1 && page_count() < 2);
+
+		show_obj(provider_lbl, !stage_laid);
+		token_line_show(here ? tag : NULL);
+		set_title();
+	}
+}
+
+/* Whose page it is, where the brand was: that is what the best line on the
+ * screen is for. The other kinds of page still wear the brand and the pill. */
+static void set_title(void)
+{
+	char t[PILL_TAG_BUF] = BRAND_TEXT;
+	bool named = deck == DECK_LOCAL || stage_laid;
+
+	if (deck == DECK_LOCAL) {
+		strcpy(t, "Local");
+	} else if (deck == 1 && page_count() < 2) {
+		strcpy(t, strcmp(provider1_tag, "codex") == 0 ? "Claude" : "Codex");
+	} else if (stage_laid) {
+		tag_cased(t, sizeof(t), page_tag(cur_page));
+	}
+	if (strcmp(lv_label_get_text(title_lbl), t) != 0) {
+		lv_label_set_text(title_lbl, t);
+	}
+	lv_obj_set_style_text_color(title_lbl, named ? COL_TEXT : COL_DIM, 0);
+}
+
+void usage_view_tokens(void)
+{
+	if (built) {
+		refresh_provider1();
 	}
 }
 
@@ -4302,7 +4401,7 @@ void usage_view_apply_theme(void)
 		return;
 	}
 	lv_obj_set_style_bg_color(gauge_scr, COL_BG, 0);
-	lv_obj_set_style_text_color(title_lbl, COL_DIM, 0);
+	set_title();
 	lv_obj_set_style_text_color(age_lbl, COL_DIM, 0);
 	lv_obj_set_style_text_color(clock_lbl, COL_DIM, 0);
 	lv_obj_set_style_text_color(chev_r, COL_GREY, 0);

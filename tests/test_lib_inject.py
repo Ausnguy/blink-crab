@@ -30,7 +30,7 @@ pytestmark = pytest.mark.skipif(
 PLAIN_CONFIG = ("CONFIG_BLINK_PANEL_SCALE=60\n"
                 "# CONFIG_BLINK_FATAL_SELFTEST is not set\n"
                 "# CONFIG_BLINK_TOUCH_INJECT is not set\n")
-INJECT_CONFIG = "CONFIG_INPUT_XPT2046=y\nCONFIG_BLINK_TOUCH_INJECT=y\n"
+INJECT_CONFIG = "CONFIG_INPUT=y\nCONFIG_BLINK_TOUCH_INJECT=y\n"
 # touch_inject.c's boot line as it sits in .rodata, between non-text bytes.
 INJECT_LINE = (b"[touch] INJECT BUILD: the PC can drive this panel"
                b" -- bench only, never ship this\n")

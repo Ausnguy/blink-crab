@@ -12,7 +12,11 @@ target_sources(app PRIVATE
 	src/mascot.c
 	src/friends.c
 	src/local_page.c
+	src/token_line.c
 	src/font_hero_40.c
+	src/font_dial_26.c
+	src/touch_cyd.c
+	src/touch_cal.c
 	src/crab.c
 	src/crab_hw.c
 	src/fmt.c

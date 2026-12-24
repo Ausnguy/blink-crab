@@ -9,7 +9,7 @@
 #define MASCOT_H_PX 112
 #define MASCOT_Y 48
 #define MASCOT_RESET_CX 102
-#define MASCOT_RESET_Y 194
+#define MASCOT_RESET_Y 181
 enum mascot_mood { MASCOT_CALM, MASCOT_READY, MASCOT_WORKING, MASCOT_NEEDS_YOU, MASCOT_FAILED };
 void mascot_build(lv_obj_t *parent);
 void mascot_gone(void);			/* the screen was deleted */

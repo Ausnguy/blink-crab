@@ -240,6 +240,7 @@ cd "$ROOT"
 	--hidden-import claude_usage_bridge \
 	--hidden-import pc.efuse_probe \
 	--hidden-import ecdsa \
+	--hidden-import zstandard \
 	--collect-all certifi \
 	--hidden-import serial.tools.list_ports \
 	"$@" \

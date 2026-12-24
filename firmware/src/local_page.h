@@ -24,5 +24,5 @@ enum local_state local_page_state(void);
  * answered since: the board must not doze off beside one at work. */
 int32_t local_page_awake_s(int32_t age);
 int local_page_tps(void);			/* whole tokens a second, 0 unknown */
-bool local_page_fact(int i, char *buf, size_t n);	/* for the llama to say */
+void local_page_count(char *b, size_t n, double v);	/* 12.4k, 2.3B */
 #endif

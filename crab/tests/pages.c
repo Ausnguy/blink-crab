@@ -4,6 +4,7 @@
 #undef main
 #include "mascot.h"
 #include "local_page.h"
+#include "token_line.h"
 #include "msg_parse.h"
 static int64_t fake = 1798045320; int64_t net_time_local_s(void) { return fake; }
 static void run(int ms) { static int c; for (int i = 0; i < ms / 10; i++) { lv_tick_inc(10); lv_timer_handler(); if (++c % 100 == 0) { fake++; usage_view_tick_1s(); } } }
@@ -14,9 +15,10 @@ static void rows(char k) {
 	r.k = k == 'w' ? FMT_SROW_WORK : k == 'q' ? FMT_SROW_WAIT : k == 'f' ? FMT_SROW_FAIL : FMT_SROW_IDLE;
 	usage_view_set_srow(&r, 0);
 }
+static void tok(const char *p, double a, double b, double y, int part) { char m[200]; snprintf(m, 200, "{\"t\":\"tok\",\"p\":\"%s\",\"d\":%.0f,\"m\":%.0f,\"y\":%.0f,\"mo\":12,\"yr\":2026,\"part\":%d}", p, a, b, y, part); token_line_msg(m); usage_view_tokens(); }
 static void codex(void) { usage_view_set_provider2("codex", 21, 64, 11000, 300000, false); }
 #define GPU "\"vu\":13441,\"vt\":16303,\"gu\":94,\"gt\":61,\"gw\":213}"
-#define MOD "\"src\":\"Ollama\",\"m\":\"qwen3.8-abliterated 27b-32k\",\"p\":\"27.3B\",\"q\":\"Q4_K_M\",\"cx\":32768,"
+#define MOD "\"src\":\"Ollama\",\"m\":\"qwen3-coder-next 80b-32k\",\"p\":\"80B\",\"q\":\"Q4_K_M\",\"cx\":32768,"
 int main(int c, char **v)
 {
 	static uint8_t buf[SCR_W * 40 * 2];
@@ -27,8 +29,11 @@ int main(int c, char **v)
 	theme_select_custom(&t); usage_view_set_focus(false, false); usage_view_init(); settle();
 	usage_view_set_status(USAGE_STATUS_OK); usage_view_set_provider1("claude");
 	usage_view_update(38, 9000, 52, 250000); usage_view_set_activity(1); usage_view_set_clock(17, 22); run(1500); shot();
+	tok("claude", 3120456, 84210333, 1310447120, 1); run(1500); shot();
 	usage_view_page_step(1); run(2500); shot();			/* no Codex */
 	codex(); run(3000); shot();					/* it arrives */
+	tok("codex", 0, 812345, 61234567, 0); run(1000); shot();
+	tok("codex", 999949999, 999949999999, 888888888888, 1);	/* as wide as it gets */
 	rows('w'); run(5000); shot(); run(4300); shot(); rows('q'); run(1300); shot();
 	rows('f'); run(900); shot(); rows('i'); run(1500); shot();
 	usage_view_page_step(1); run(1500); shot();			/* never heard */

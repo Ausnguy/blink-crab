@@ -33,3 +33,6 @@ ecdsa==0.19.1
 # with that same Python installed -- without this, every HTTPS fetch failed
 # and no installed device could update (2026-08-29). See pc/ota.py.
 certifi==2026.7.22
+# Reads the Codex logs that Codex itself has packed away as .jsonl.zst, for the
+# year's tokens (pc/token_days.py). Python has its own from 3.14 on.
+zstandard==0.26.0

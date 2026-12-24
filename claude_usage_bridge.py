@@ -20,6 +20,7 @@ from serial.tools import list_ports
 
 from pc import ota as ota_mod
 from pc import local_models
+from pc import token_days
 from pc import private_file, settings_request, wifi_link, wifi_pair
 from pc import (ingest, install_statusline, interval, logbook, protocol,
                 settings_ops, spend_count, status_page, statusline_source,
@@ -1580,6 +1581,9 @@ def main(argv=None):
     # nothing until a board that draws that page asks (Bridge.pump).
     local_watch = local_models.Watch(blink_home)
     local_watch.start()
+    # And their tokens by day, month and year, asked for the same way.
+    token_watch = token_days.Watch(blink_home)
+    token_watch.start()
 
     # The /usage refresh, once for the life of the process like the watch
     # above: its spacing and its failure count describe this login, not
@@ -2038,6 +2042,7 @@ def main(argv=None):
                         self_update=self_update if frozen else None,
                         status_watch=svc_watch,
                         local_models=local_models.Sender(local_watch),
+                        token_days=token_days.Sender(token_watch),
                         theme_sync=theme_sync,
                         open_builder=theme_builder.launch,
                         builder_ended=theme_builder.ended,

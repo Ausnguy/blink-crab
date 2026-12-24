@@ -143,10 +143,11 @@ class Bridge:
                  edit_answers=None, builder_ended=None, builder_open=None,
                  sleep=time.sleep, board_ops=None, home=None, verify=None,
                  flash_refusal=None, link=None, refresh_ask=None, idle=None,
-                 local_models=None):
+                 local_models=None, token_days=None):
         self._write = write_msg          # callable(dict)
         # pc/local_models.Sender for this connection, or None.
         self._local = local_models
+        self._tokens = token_days       # pc/token_days.Sender, or None
         self._logo = None                # (LogoStream, link) while one runs
         self.logo_result = None          # (ok, why) of the last stream
         self._logo_state = None          # the board's last logo_state
@@ -1362,6 +1363,11 @@ class Bridge:
         self._sample_context()
         if self._local is not None and self._board_can(protocol.BOARD_CAP_LOCAL):
             m = self._local.due()
+            if m is not None:
+                self._write(m)
+        # The same firmware draws both; an older one drops what it can't read.
+        if self._tokens is not None and self._board_can(protocol.BOARD_CAP_LOCAL):
+            m = self._tokens.due()
             if m is not None:
                 self._write(m)
 

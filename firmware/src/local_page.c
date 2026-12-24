@@ -104,45 +104,25 @@ int32_t local_page_awake_s(int32_t age)
 
 int local_page_tps(void) { return d.tps > 0 ? (int)(d.tps + 0.5) : 0; }
 
-/* 950, 12.4k, 3.1M */
-static void count(char *b, size_t n, double v)
+/* 950, 12.4k, 3.1M, 2.3B */
+void local_page_count(char *b, size_t n, double v)
 {
-	if (v < 1000) {
+	static const char unit[] = "kMBT";
+	int u = -1;
+
+	while (u < 3 && v >= (u < 0 ? 1000 : 999.95)) {
+		v /= 1000;
+		u++;
+	}
+	int t = (int)(v * 10 + 0.5);
+
+	if (u < 0) {
 		snprintf(b, n, "%d", (int)v);
+	} else if (t >= 1000) {
+		snprintf(b, n, "%d%c", t / 10, unit[u]);
 	} else {
-		double u = v < 999950 ? v / 1000 : v / 1e6;
-		int t = (int)(u * 10 + 0.5);
-
-		const char *s = v < 999950 ? "k" : "M";
-
-		if (t >= 1000) {
-			snprintf(b, n, "%d%s", t / 10, s);
-		} else {
-			snprintf(b, n, "%d.%d%s", t / 10, t % 10, s);
-		}
+		snprintf(b, n, "%d.%d%c", t / 10, t % 10, unit[u]);
 	}
-}
-
-bool local_page_fact(int i, char *b, size_t n)
-{
-	char c[12];
-
-	if (local_page_state() == LOCAL_NONE) {
-		return false;
-	}
-	if (i & 1) {
-		if (d.today < 1) {
-			return false;
-		}
-		count(c, sizeof(c), d.today);
-		snprintf(b, n, "%s today", c);
-		return true;
-	}
-	if (d.best <= 0) {
-		return false;
-	}
-	snprintf(b, n, "Best: %d tok/s", (int)(d.best + 0.5));
-	return true;
 }
 
 /* ---- drawing -------------------------------------------------------------- */
@@ -215,12 +195,12 @@ static void meter(int y, const char *name, int pct, const char *val, uint32_t rg
 	const struct palette *p = theme_pal();
 
 	text(name, F14, 12, y, 46, LEFT, p->dim);
-	text(val, F14, 178, y, 130, RIGHT, p->text);
+	text(val, F14, 200, y, 108, RIGHT, p->text);
 	if (pct >= 0) {
-		int w = 118 * LV_MIN(pct, 100) / 100;
+		int w = 134 * LV_MIN(pct, 100) / 100;
 
-		rect(58, y + 4, 118, 8, p->track, 4);
-		rect(58, y + 4, w && w < 8 ? 8 : w, 8, rgb, 4);
+		rect(62, y + 5, 134, 6, p->track, 3);
+		rect(62, y + 5, w && w < 6 ? 6 : w, 6, rgb, 3);
 	}
 }
 
@@ -309,7 +289,7 @@ static void draw_page(void)
 			text("Ask it something.", F14, COL_X, 116, w, LEFT, p->dim);
 		}
 	} else {
-		count(num, sizeof(num), d.today);
+		local_page_count(num, sizeof(num), d.today);
 		hot = d.today > 0 ? p->text : p->dim;
 		snprintf(unit, sizeof(unit), "tokens");
 		snprintf(c, sizeof(c), "today");
@@ -363,10 +343,7 @@ static void draw_page(void)
 		int n = snprintf(b, sizeof(b), "%d%%", d.gu);
 
 		if (d.gt >= 0) {
-			n += snprintf(b + n, sizeof(b) - n, "  %d\xC2\xB0""C", d.gt);
-		}
-		if (d.gw >= 0) {
-			snprintf(b + n, sizeof(b) - n, "  %dW", d.gw);
+			snprintf(b + n, sizeof(b) - n, "  %d\xC2\xB0""C", d.gt);
 		}
 		meter(190, "GPU", d.gu, b, d.gt >= 85 ? p->high : p->g1);
 	}
@@ -394,7 +371,7 @@ static void draw_page(void)
 		snprintf(part[n].t, sizeof(part[0].t), "unloads in %s", c);
 		part[n++].c = left < 60 ? p->mid : p->dim;
 	} else if (st >= LOCAL_LOAD && d.today >= 1) {
-		count(c, sizeof(c), d.today);
+		local_page_count(c, sizeof(c), d.today);
 		snprintf(part[n].t, sizeof(part[0].t), "%s today", c);
 		part[n++].c = p->dim;
 	}
