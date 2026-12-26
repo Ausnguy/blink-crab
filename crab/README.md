@@ -77,7 +77,7 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) and P
 python crab/build.py preview
 ```
 
-This draws the screens to `crab/out/preview.png` and `pages.png`, so you can see a change without the board. When you like it, build the firmware too:
+This draws the screens to `crab/out/preview.png` and `pages.png`, and the front page's pictures to `crab/out/img`, so you can see a change without the board. To update the pictures on GitHub, copy them to `crab/` and `crab/img`. When you like it, build the firmware too:
 
 ```
 python crab/build.py
@@ -117,7 +117,7 @@ git fetch upstream
 git merge upstream/main
 ```
 
-If Git reports conflicts, they will most likely be in `firmware/src/usage_view.c`.
+If Git reports conflicts, they will most likely be in `firmware/src/usage_view.c` and `README.md`. Blink's own README is kept here as `docs/README-blink.md`.
 
 ## Good to know
 

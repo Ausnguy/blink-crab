@@ -3,15 +3,17 @@
 #undef main
 #include "mascot.h"
 #include "msg_parse.h"
+#include "token_line.h"
 static int64_t fake; int64_t net_time_local_s(void){return fake;}
 static void run(int ms){static int c;for(int i=0;i<ms/10;i++){lv_tick_inc(10);lv_timer_handler();if(++c%100==0){fake++;usage_view_tick_1s();}}}
-static int n; static const char *dir; static void shot(void){char p[200];snprintf(p,200,"%s/%03d.ppm",dir,n++);write_ppm(p);}
+static int n; static const char *dir; static void shot(void){char p[200];usage_view_set_ages(0,0);run(100);snprintf(p,200,"%s/%03d.ppm",dir,n++);write_ppm(p);}
 static void act(int a){usage_view_set_activity((enum usage_activity)a);}
 int main(int c,char**v){static uint8_t buf[SCR_W*40*2];dir=v[1];
  struct theme_custom t={.c={0x0A1622,0xFFF8EC,0x2FBF71,0xFFC94D,0x2FBF71,0xFFC94D,0xFF4D4D},.w=THEME_W_THICK,.flat=false,.dot=true,.by_gauge=true};
  fake=1797960120;lv_init();lv_display_t*d=lv_display_create(SCR_W,SCR_H);lv_display_set_flush_cb(d,flush_cb);lv_display_set_buffers(d,buf,NULL,sizeof buf,LV_DISPLAY_RENDER_MODE_PARTIAL);
  if(!theme_select_custom(&t))return 1;usage_view_set_focus(false,false);usage_view_init();settle();usage_view_set_status(USAGE_STATUS_OK);usage_view_set_provider1("claude");
- usage_view_update(38,9000,52,250000);act(1);usage_view_set_clock(17,22);run(1500);
+ usage_view_update(38,9000,52,250000);act(1);usage_view_set_clock(17,22);
+ token_line_msg("{\"t\":\"tok\",\"p\":\"claude\",\"d\":3120456,\"m\":84210333,\"y\":1310447120,\"mo\":12,\"yr\":2026,\"part\":1}");usage_view_tokens();run(1500);
  lv_obj_t *scr=lv_screen_active();
 #define G() lv_obj_send_event(lv_obj_get_child(scr,-1),LV_EVENT_SHORT_CLICKED,NULL)
  mascot_setup("Alex","",-1,-1,false,true);

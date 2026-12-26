@@ -6,7 +6,7 @@
 #include "local_page.h"
 #include "token_line.h"
 #include "msg_parse.h"
-static int64_t fake = 1798045320; int64_t net_time_local_s(void) { return fake; }
+static int64_t fake = 1798046520; int64_t net_time_local_s(void) { return fake; }
 static void run(int ms) { static int c; for (int i = 0; i < ms / 10; i++) { lv_tick_inc(10); lv_timer_handler(); if (++c % 100 == 0) { fake++; usage_view_tick_1s(); } } }
 static int n; static const char *dir;
 static void shot(void) { char p[200]; snprintf(p, 200, "%s/%03d.ppm", dir, n++); write_ppm(p); }

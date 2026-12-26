@@ -647,7 +647,7 @@ def test_the_readme_privacy_paragraph_names_the_plan_read():
     parsed, it can hold tokens, and only a boolean is kept. "Never sees a
     credential" and "nothing else from it" were not true of a whole-file
     parse, nor "verified Ultra" of a desk the fast path marked."""
-    readme = _doc("README.md")
+    readme = _doc(os.path.join("docs", "README-blink.md"))
     for said in ("it reads Claude Code's config, `~/.claude.json`: the whole"
                  " file is parsed in memory, and it can hold your MCP"
                  " servers' tokens",

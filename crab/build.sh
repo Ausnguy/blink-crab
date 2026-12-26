@@ -12,11 +12,12 @@ gcc -w -fsanitize=address,undefined -Ifirmware/src crab/tests/crab_test.c firmwa
 gcc -Wall -fsanitize=address,undefined -Ifirmware/src crab/tests/touch_test.c -o /tmp/tt && /tmp/tt
 
 echo "== preview"
-for shots in preview pages; do
+for shots in preview pages shots; do
 cp crab/tests/$shots.c tools/panel_render/crab_preview.c
 sed -n '1,/-lm -o "\$BUILD\/render"/p' tools/panel_render/render.sh |
     sed -e 's|\$HERE/render_main.c|$HERE/crab_preview.c|' -e 's|\$CC -O1 -w|gcc -O1 -w|' > tools/panel_render/crab.sh
 sh tools/panel_render/crab.sh /tmp/o; rm -rf /tmp/f; mkdir -p /tmp/f; /tmp/blink-panel-render/render /tmp/f
+if [ $shots = shots ]; then python crab/tests/shots.py /tmp/f /out/img; continue; fi
 SHOTS=$shots python - <<'PY'
 import glob, os
 from PIL import Image

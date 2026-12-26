@@ -1,3 +1,6 @@
+> [!NOTE]
+> This is the original BLINK documentation. Its pictures show the original screens, not the crab. For the crab, see [this repo's front page](../README.md).
+
 <div align="center">
 
 <img src="img/brand/logo-wide.png" alt="BLINK" width="420">

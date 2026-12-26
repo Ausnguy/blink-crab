@@ -1573,7 +1573,7 @@ def test_the_reads_row_names_exactly_the_fields_the_codex_reader_reads():
     with open(os.path.join(root, "docs", "README-full.md"),
               encoding="utf-8") as f:
         full = f.read()
-    with open(os.path.join(root, "README.md"), encoding="utf-8") as f:
+    with open(os.path.join(root, "docs", "README-blink.md"), encoding="utf-8") as f:
         short = f.read()
     with open(br.__file__, encoding="utf-8") as f:
         src = f.read()
@@ -1628,7 +1628,7 @@ def test_the_codex_summaries_say_every_figure_is_read_and_kept():
     with open(os.path.join(root, "docs", "README-full.md"),
               encoding="utf-8") as f:
         full = f.read()
-    with open(os.path.join(root, "README.md"), encoding="utf-8") as f:
+    with open(os.path.join(root, "docs", "README-blink.md"), encoding="utf-8") as f:
         short = f.read()
     assert CODEX_SHORT in short
     assert CODEX_FULL_48 in full and CODEX_FULL_78 in full
